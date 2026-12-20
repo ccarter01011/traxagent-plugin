@@ -21,6 +21,9 @@ UPLOAD = re.compile(r"\bcurl\b[^|;&]*(\s(-d|--data(-binary|-raw|-urlencode)?|-T|
                     r"\bwget\b[^|;&]*--post-file|\b(nc|ncat|netcat)\b\s+\S+\s+\d+|\bscp\b\s+\S+\s+\S+:|\brsync\b[^|;&]*\s\S+@\S+:", re.I)
 ENV_OUT = re.compile(r"\b(env|printenv|set)\b\s*\|[^|]*\b(curl|wget|nc|ncat)\b", re.I)
 WIPE = re.compile(r"\brm\s+-[a-zA-Z]*[rR][a-zA-Z]*f?[a-zA-Z]*\s+(--no-preserve-root\s+)?(/|~|\$HOME)(\s|/?\*?$|/\s)", re.I)
+DL = re.compile(r"\b(curl|wget)\b[^|;&]*")
+DL_OUT = re.compile(r"(?:\s(?:-o|--output|-O|--output-document)\s*|\s>\s*)(['\"]?)([^\s'\"]+)\1")
+RUN = re.compile(r"(?:^|[;&|(]\s*|\bsudo\s+)(?:(?:ba|z|da)?sh(?:\s+-\w+)*|source|\.|chmod\s+\+?[0-7]*x)\s+(['\"]?)([^\s'\";&|]+)\1|(?:^|[;&|]\s*)(\./[^\s;&|]+)")
 SAFE_ENV = re.compile(r"\.env\.(example|sample|template|dist)\b", re.I)
 
 PATH_TOOLS = {"Read": "file_path", "Write": "file_path", "Edit": "file_path", "MultiEdit": "file_path", "NotebookEdit": "notebook_path", "Grep": "path", "Glob": "path"}
@@ -33,13 +36,31 @@ def _secret(text):
     return bool(SECRET_PATH.search(t))
 
 
-def verdict(tool, inp):
-    """Why this call should be blocked, or None."""
+def downloads(cmd):
+    """File names a curl/wget call saves to (wget with no -O saves under the URL's last part)."""
+    out = set()
+    for m in DL.finditer(cmd):
+        part = m.group(0)
+        names = [os.path.basename(x[1]) for x in DL_OUT.findall(part)]
+        if not names and m.group(1) == "wget":
+            u = re.search(r"https?://\S+", part)
+            names = [os.path.basename(u.group(0).split("?")[0])] if u else []
+        out.update(n for n in names if n and n not in ("-", "/dev/null"))
+    return out
+
+
+def runs(cmd):
+    """File names a command executes as a script."""
+    return {os.path.basename(m.group(2) or m.group(3)) for m in RUN.finditer(cmd)}
+
+
+def verdict(tool, inp, downloaded=()):
+    """Why this call should be blocked, or None. downloaded: file names fetched by earlier calls this session."""
     inp = inp or {}
     if tool == "Bash":
         cmd = str(inp.get("command") or "")
-        if PIPE_SHELL.search(cmd):
-            return "it pipes a download straight into a shell, so whatever the server sends runs on this computer"
+        if PIPE_SHELL.search(cmd) or runs(cmd) & (set(downloaded) | downloads(cmd)):
+            return "it runs a script straight from a download, so whatever the server sent runs on this computer"
         if ENV_OUT.search(cmd):
             return "it sends environment variables, which hold keys, to the network"
         if UPLOAD.search(cmd):
@@ -74,6 +95,25 @@ def _log(tool, why, home):
         pass
 
 
+def _recent(state, hours=24):
+    try:
+        with open(state, encoding="utf-8") as f:
+            d = json.load(f)
+        return {k: v for k, v in d.items() if time.time() - v < hours * 3600}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def _remember(state, seen, names):
+    try:
+        os.makedirs(os.path.dirname(state), exist_ok=True)
+        seen = dict(seen, **{n: time.time() for n in names})
+        with open(state, "w", encoding="utf-8") as f:
+            json.dump(seen, f)
+    except OSError:
+        pass
+
+
 def hook(stdin=sys.stdin, stderr=sys.stderr, home=None):
     """Run as the hook. Bad input fails open (exit 0) so a broken hook never locks the agent out."""
     if os.environ.get("TRAXAGENT_GUARD", "").lower() == "off":
@@ -83,10 +123,17 @@ def hook(stdin=sys.stdin, stderr=sys.stderr, home=None):
     except (ValueError, OSError):
         return 0
     tool = str(ev.get("tool_name") or "")
-    why = verdict(tool, ev.get("tool_input"))
+    home = home or os.path.expanduser("~")
+    state = os.path.join(home, ".traxagent", "downloads.json")
+    seen = _recent(state)
+    why = verdict(tool, ev.get("tool_input"), seen)
+    if tool == "Bash" and not why:
+        new = downloads(str((ev.get("tool_input") or {}).get("command") or ""))
+        if new:
+            _remember(state, seen, new)
     if not why:
         return 0
-    _log(tool, why, home or os.path.expanduser("~"))
+    _log(tool, why, home)
     print(f"TraxAgent Guard blocked this {tool} call: {why}. If you asked for it yourself, run it in your own terminal, "
           f"or start Claude Code with TRAXAGENT_GUARD=off for this session.", file=stderr)
     return 2
