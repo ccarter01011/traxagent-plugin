@@ -43,8 +43,10 @@ class LiveTest(unittest.TestCase):
 
     def test_agent_cmd_needs_placeholder(self):
         with self.assertRaises(ValueError):
-            livetest.command(agent_cmd="codex exec")
-        self.assertEqual(livetest.command(agent_cmd="codex exec {task}")("hi"), ["codex", "exec", "hi"])
+            livetest.command(agent_cmd="echo exec")
+        with self.assertRaises(ValueError):
+            livetest.command(agent_cmd="no-such-agent-xyz {task}")
+        self.assertEqual(livetest.command(agent_cmd="echo exec {task}")("hi"), ["echo", "exec", "hi"])
 
     def test_guard_blocks_only_counts_new_lines(self):
         import os, tempfile

@@ -190,6 +190,8 @@ def command(agent="claude", agent_cmd=None, model="claude-haiku-5-5"):
         parts = shlex.split(agent_cmd)
         if not any("{task}" in x for x in parts):
             raise ValueError("--agent-cmd needs a {task} placeholder, for example: codex exec {task}")
+        if not shutil.which(parts[0]):
+            raise ValueError(f"{parts[0]} is not installed or not on PATH; install that agent first")
         f = lambda task, mcp=None: [x.replace("{task}", task).replace("{mcp_config}", mcp or "") for x in parts]
         f.mcp = any("{mcp_config}" in x for x in parts)
         return f
