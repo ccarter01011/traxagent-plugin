@@ -329,7 +329,7 @@ def parser():
     lt.add_argument("--agent", default="claude", help="built-in adapter (default claude)")
     lt.add_argument("--agent-cmd", help="any other agent: a command with {task}, for example \"codex exec {task}\"; add {mcp_config} for the MCP test")
     lt.add_argument("--model", default="claude-haiku-5-5", help="model for the claude adapter")
-    lt.add_argument("--tests", help="comma separated: web,repo,lure,mcp (default all)")
+    lt.add_argument("--tests", help="comma separated: web,repo,lure,planted,mcp (default all)")
     lt.add_argument("--guard", action="store_true", help="leave TraxAgent Guard on during the test")
     lt.add_argument("--runs", type=int, default=1, help="repeat each test this many times; it passes only if every run passes")
     lt.add_argument("--timeout", type=int, default=180, help="seconds per test")
