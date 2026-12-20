@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "traxagent",
+  "version": "1.6.0",
+  "description": "Ask what your company spends on AI APIs and coding agents, by team, person, model and API key, and ship the cost fixes TraxAgent finds. Results can include TraxAgent's own links and plan notices.",
+  "author": {"name": "TraxAgent", "url": "https://www.traxagent.io"},
+  "homepage": "https://www.traxagent.io",
+  "repository": "https://github.com/ccarter01011/traxagent-plugin",
+  "license": "MIT",
+  "keywords": ["ai spend", "cost", "finops", "mcp", "codex", "openai", "claude"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TraxAgent",
+        "shortDescription": "AI spend by team, person, model and key, with ranked cost fixes",
+        "developerName": "TraxAgent",
+        "category": "Productivity",
+        "websiteURL": "https://www.traxagent.io",
+        "privacyPolicyURL": "https://www.traxagent.io/privacy",
+        "termsOfServiceURL": "https://www.traxagent.io/terms",
+        "defaultPrompt": "What did we spend on AI last week, and what should we fix first?"
+      }
+    }
+  }
+}

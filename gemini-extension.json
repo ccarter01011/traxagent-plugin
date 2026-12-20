@@ -1,0 +1,10 @@
+{
+  "name": "traxagent",
+  "version": "1.6.0",
+  "description": "AI spend by team, person, model and API key, with ranked cost fixes, plus the Agent Security Scan. Read-only.",
+  "mcpServers": {
+    "ai-spend": {"httpUrl": "https://www.traxagent.io/mcp"},
+    "ai-spend-demo": {"httpUrl": "https://www.traxagent.io/mcp/demo"}
+  },
+  "contextFileName": "GEMINI.md"
+}

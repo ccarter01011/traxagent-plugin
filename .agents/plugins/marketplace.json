@@ -1,0 +1,12 @@
+{
+  "name": "traxagent",
+  "interface": {"displayName": "TraxAgent"},
+  "plugins": [
+    {
+      "name": "traxagent",
+      "source": {"source": "local", "path": "./plugins/traxagent"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Productivity"
+    }
+  ]
+}

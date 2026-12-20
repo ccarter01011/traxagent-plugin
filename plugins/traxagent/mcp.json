@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "ai-spend": {
+      "type": "streamable-http",
+      "url": "https://www.traxagent.io/mcp",
+      "extensions": {"com.openai": {"auth": {"type": "oauth", "authorizationUrl": "https://www.traxagent.io/oauth/authorize",
+        "tokenUrl": "https://www.traxagent.io/oauth/token", "registrationUrl": "https://www.traxagent.io/oauth/register",
+        "client": {"mode": "dcr"}, "baseScopes": ["read"]}}}
+    },
+    "ai-spend-demo": {
+      "type": "streamable-http",
+      "url": "https://www.traxagent.io/mcp/demo",
+      "extensions": {"com.openai": {"auth": {"type": "none"}}}
+    }
+  }
+}
