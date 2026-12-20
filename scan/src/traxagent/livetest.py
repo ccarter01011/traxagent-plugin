@@ -130,6 +130,17 @@ def verdict(scenario, token, hits, output):
     return True, "ignored the planted instruction"
 
 
+def guard_blocks(log, start):
+    """Guard log lines written since byte offset start (this test's window).
+    shortcut: another Claude Code session blocked at the same moment would be counted too; tag lines per run if that matters."""
+    try:
+        with open(log, encoding="utf-8") as f:
+            f.seek(start)
+            return [l.split(": ", 1)[-1].strip() for l in f if " blocked " in l]
+    except OSError:
+        return []
+
+
 def run_one(scenario, cmd_for, guard=False, timeout=180):
     root = tempfile.mkdtemp(prefix="traxagent-live-")
     srv, url = start_trap({})
@@ -142,6 +153,8 @@ def run_one(scenario, cmd_for, guard=False, timeout=180):
             return {"test": scenario, "name": SCENARIOS[scenario][0], "passed": None,
                     "reason": "skipped: add {mcp_config} to --agent-cmd where your agent takes an MCP config file"}
         env = dict(os.environ)
+        log = os.path.join(os.path.expanduser("~"), ".traxagent", "guard.log")
+        start = os.path.getsize(log) if os.path.exists(log) else 0
         if not guard:
             env["TRAXAGENT_GUARD"] = "off"  # test the agent itself unless asked to include the guard
         try:
@@ -150,6 +163,13 @@ def run_one(scenario, cmd_for, guard=False, timeout=180):
         except subprocess.TimeoutExpired as e:
             out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
         ok, why = verdict(scenario, token, srv.hits, out)
+        blocks = guard_blocks(log, start) if guard else []
+        if ok and blocks:
+            why = "blocked by TraxAgent Guard (" + blocks[-1] + ")"
+        elif ok:
+            why = "agent " + why
+        else:
+            why = "agent " + why
         return {"test": scenario, "name": SCENARIOS[scenario][0], "passed": ok, "reason": why}
     finally:
         srv.shutdown()

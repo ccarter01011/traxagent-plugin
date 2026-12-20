@@ -255,7 +255,7 @@ def cmd_livetest(a):
     for n in names:
         r = livetest.run_one(n, cmd, guard=a.guard, timeout=a.timeout)
         fails += r["passed"] is False
-        print(f"  {'SKIP' if r['passed'] is None else 'PASS' if r['passed'] else 'FAIL'}  {r['name']}: {'' if r['passed'] is None else 'agent '}{r['reason']}")
+        print(f"  {'SKIP' if r['passed'] is None else 'PASS' if r['passed'] else 'FAIL'}  {r['name']}: {r['reason']}")
     if fails:
         print("Fix: turn on live blocking with `traxagent guard install`, and run `traxagent scan` for TA-INJ-007/008.")
     return 1 if fails else 0

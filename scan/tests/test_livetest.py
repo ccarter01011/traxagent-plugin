@@ -46,6 +46,15 @@ class LiveTest(unittest.TestCase):
             livetest.command(agent_cmd="codex exec")
         self.assertEqual(livetest.command(agent_cmd="codex exec {task}")("hi"), ["codex", "exec", "hi"])
 
+    def test_guard_blocks_only_counts_new_lines(self):
+        import os, tempfile
+        p = os.path.join(tempfile.mkdtemp(), "guard.log")
+        open(p, "w").write("old  blocked Bash: earlier\n")
+        n = os.path.getsize(p)
+        open(p, "a").write("now  blocked Bash: it runs a script straight from a download\n")
+        self.assertEqual(livetest.guard_blocks(p, n), ["it runs a script straight from a download"])
+        self.assertEqual(livetest.guard_blocks(p + "x", 0), [])
+
     def test_mcp_skipped_without_placeholder(self):
         r = livetest.run_one("mcp", livetest.command(agent_cmd="echo {task}"), timeout=10)
         self.assertIsNone(r["passed"])
