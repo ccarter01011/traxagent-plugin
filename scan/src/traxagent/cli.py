@@ -74,11 +74,17 @@ def cmd_scan(a):
     home = os.path.expanduser("~")
     color = not a.no_color and not a.output and sys.stdout.isatty() and not os.environ.get("NO_COLOR")
     _emit(report.render(a.format, findings, configs, home, rules, color=color, quiet=a.quiet, verbose=a.verbose), a.output)
-    if (a.ai or a.ai_show) and findings:
+    if (a.ai or a.ai_show or a.deep) and findings:
         from . import ai
         data = ai.payload(findings, configs, home)
         if a.ai_show:
             print(json.dumps(data, indent=1))
+        elif a.deep:
+            print(f"\nDeep Scan: sending {len(data['findings'])} findings to TraxAgent, secrets removed. --ai-show prints exactly what is sent.", file=sys.stderr)
+            try:
+                print("\nDeep Scan (attack paths and fixes)\n" + ai.deep(data))
+            except (RuntimeError, OSError) as e:
+                print(f"Deep Scan skipped: {e}", file=sys.stderr)
         else:
             print(f"\nAI review: sending {len(data['findings'])} findings to Claude ({ai.MODEL}), secrets removed. --ai-show prints exactly what is sent.", file=sys.stderr)
             try:
@@ -260,6 +266,7 @@ def parser():
     s.add_argument("--no-color", action="store_true")
     s.add_argument("--no-update", action="store_true", help="don't check for new rules (otherwise checked once a week)")
     s.add_argument("--tools", action="store_true", help="also start each local MCP server and check its tool descriptions for hidden instructions")
+    s.add_argument("--deep", action="store_true", help="Deep Scan add-on: TraxAgent reviews the findings, secrets removed, for attack paths and fixes (needs TRAXAGENT_CC_TOKEN)")
     s.add_argument("--ai", action="store_true", help="send the findings, secrets removed, to Claude for attack paths and fixes (needs ANTHROPIC_API_KEY)")
     s.add_argument("--ai-show", action="store_true", help="print what --ai would send, and send nothing")
     s.set_defaults(fn=cmd_scan)

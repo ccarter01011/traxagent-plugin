@@ -70,3 +70,23 @@ def review(data, key=None, timeout=60):
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"Claude returned {e.code}: {e.read()[:300].decode(errors='replace')}")
     return "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text").strip()
+
+
+def deep(data, token=None, url=None, timeout=120):
+    """--deep: the paid Deep Scan add-on. Sends the same redacted payload as --ai to TraxAgent, which runs the review on its key."""
+    token = token or os.environ.get("TRAXAGENT_CC_TOKEN", "").strip()
+    if not token:
+        raise RuntimeError("--deep needs TRAXAGENT_CC_TOKEN (TraxAgent → Connections → Claude Code)")
+    from . import __version__
+    url = (url or os.environ.get("TRAXAGENT_URL") or "https://www.traxagent.io").rstrip("/") + "/cc/deep"
+    req = urllib.request.Request(url, data=json.dumps(data).encode(), method="POST", headers={
+        "Authorization": "Bearer " + token, "Content-Type": "application/json", "User-Agent": f"traxagent-scan/{__version__}"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read() or b"{}").get("review") or ""
+    except urllib.error.HTTPError as e:
+        try:
+            msg = json.loads(e.read()).get("error")
+        except Exception:
+            msg = None
+        raise RuntimeError(msg or f"TraxAgent answered {e.code}") from None
