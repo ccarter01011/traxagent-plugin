@@ -1,5 +1,7 @@
 # TraxAgent Scan
 
+*Agent Security Scan: a free security audit of your AI agents.*
+
 Flags likely secrets and risky permissions in Claude Code, Cursor and MCP setups. It runs on your computer and sends nothing about it unless you run `traxagent connect`. Once a week it downloads new rules (see below).
 
 ```bash
