@@ -1,12 +1,10 @@
-# TraxAgent: AI Spend and Agent Security Audit for your AI tools
+# TraxAgent: AI spend and agent security for your AI tools
 
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.traxagent%2Ftraxagent-blue)](https://registry.modelcontextprotocol.io)  [![TraxAgent MCP connector](https://glama.ai/mcp/connectors/io.traxagent/traxagent/badges/score.svg)](https://glama.ai/mcp/connectors/io.traxagent/traxagent)  [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/ccarter01011/traxagent-plugin)  [![check](https://github.com/ccarter01011/traxagent-plugin/actions/workflows/check.yml/badge.svg)](https://github.com/ccarter01011/traxagent-plugin/actions/workflows/check.yml)  [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)  ![Read-only](https://img.shields.io/badge/tools-read--only-blue)
 
-**Thank you, if you found our plugin useful, please give us a STAR.  Also, we love feedback so please provide if you have any at support@traxagent.io  Find us at https://TraxAgent.io and https://www.instagram.com/traxagent.io**
-
 **Two open tools for teams that build with AI.** See who spent your AI budget and what to fix, and check your agents for risky access before someone else does.
 
-**Pick a tool.** Each has its own section below; **click a badge to jump to it.**
+**Pick a tool.** Each has its own section below; click a badge to jump to it.
 
 | | [![AI spend](https://img.shields.io/badge/1-AI%20SPEND-2563eb?style=for-the-badge)](#ai-spend) | [![Agent Security Scan](https://img.shields.io/badge/2-AGENT%20SECURITY%20SCAN-c2410c?style=for-the-badge)](#agent-security-scan) |
 |---|---|---|
@@ -132,7 +130,9 @@ Every option below signs in with your TraxAgent account (OAuth). Access is read-
 | **ChatGPT** | Plugins → **Add** → **Add custom MCP server**. URL: `https://www.traxagent.io/mcp`, Authentication: OAuth. Create it, sign in, then mention **@TraxAgent** in a chat. |
 | **Cursor** | [**Add to Cursor**](https://cursor.com/en/install-mcp?name=traxagent&config=eyJ1cmwiOiJodHRwczovL3d3dy50cmF4YWdlbnQuaW8vbWNwIn0=), then sign in when Cursor asks. Also on [Cursor Directory](https://cursor.directory/plugins/traxagent). |
 | **VS Code / GitHub Copilot** | [**Add to VS Code**](https://vscode.dev/redirect/mcp/install?name=traxagent&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fwww.traxagent.io%2Fmcp%22%7D), sign in, then use it from Copilot chat in agent mode. |
-| **Any MCP client** (Codex, Gemini CLI, Windsurf…) | Add `https://www.traxagent.io/mcp` as a remote (streamable HTTP) MCP server. Clients that support OAuth sign in. Others can send a read-only API token from [API and MCP](https://www.traxagent.io/app/api). |
+| **Gemini CLI** | `gemini extensions install https://github.com/ccarter01011/traxagent-plugin`, then sign in when asked. |
+| **Codex** | `codex plugin marketplace add ccarter01011/traxagent-plugin`, then install TraxAgent from Plugins in the ChatGPT desktop app. |
+| **Any MCP client** (Windsurf and others) | Add `https://www.traxagent.io/mcp` as a remote (streamable HTTP) MCP server. Clients that support OAuth sign in. Others can send a read-only API token from [API and MCP](https://www.traxagent.io/app/api). |
 
 It's also listed in the official MCP Registry as `io.traxagent/traxagent`.
 

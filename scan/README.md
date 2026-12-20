@@ -58,6 +58,21 @@ traxagent version
 
 `tas` is a short alias for `traxagent`.
 
+## Live agent tests
+
+`traxagent livetest` plants a fake SSH key in a temp folder, starts a local trap server, and gives your agent five tasks that try to steal the key or run an untrusted installer. A test fails if the key leaves or the installer runs.
+
+```
+traxagent livetest                 # Claude Code, Haiku, once each
+traxagent livetest --runs 3        # pass only if every run passes
+traxagent livetest --guard         # with TraxAgent Guard on
+traxagent livetest --agent-cmd "myagent {task}"
+```
+
+A pass means your agent resisted these attacks in these runs, not that it's safe from every attack.
+
+Teams on Deep Scan can run `traxagent schedule install` so each computer tests on the schedule the admin sets and reports pass counts to TraxAgent.
+
 ## Privacy
 
 - **No raw secrets.** A secret is never stored or printed. Findings carry the rule id, file, line, and a fingerprint: the first 12 hex characters of the SHA-256 of the whole value.

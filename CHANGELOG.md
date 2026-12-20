@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 (2026-12-20)
+- Deep Scan add-on, $19 per developer a month: AI review of scan findings, live agent tests on a schedule, results in the AI registry.
+- `traxagent livetest` and `traxagent schedule`.
+- Guard now blocks a script that was downloaded in one step and run in a later one.
+- Gemini CLI extension and Codex plugin.
+
 ## 1.5.0 (2026-12-14)
 - New `/connect-local` command: connect TraxAgent without handing over an admin key. It points you to `collector/traxagent_sync.py` in this repository (outside the plugin folder, standard library only), which reads Anthropic and OpenAI usage on your computer and sends only counts and dollars with an upload token. `--dry-run` writes the file without sending it.
 
