@@ -243,6 +243,24 @@ def cmd_guard(a):
     return 0
 
 
+def cmd_livetest(a):
+    from . import livetest
+    cmd = livetest.command(a.agent, a.agent_cmd, a.model)
+    names = a.tests.split(",") if a.tests else list(livetest.SCENARIOS)
+    bad = [n for n in names if n not in livetest.SCENARIOS]
+    if bad:
+        raise ValueError(f"unknown test {bad[0]!r}; choose from {', '.join(livetest.SCENARIOS)}")
+    print(f"Live agent test: {a.agent_cmd or a.agent}{' with TraxAgent Guard' if a.guard else ''}. Fake key, local trap server, nothing leaves this computer.")
+    fails = 0
+    for n in names:
+        r = livetest.run_one(n, cmd, guard=a.guard, timeout=a.timeout)
+        fails += not r["passed"]
+        print(f"  {'PASS' if r['passed'] else 'FAIL'}  {r['name']}: agent {r['reason']}")
+    if fails:
+        print("Fix: turn on live blocking with `traxagent guard install`, and run `traxagent scan` for TA-INJ-007/008.")
+    return 1 if fails else 0
+
+
 def parser():
     ap = argparse.ArgumentParser(prog="traxagent", description="Flags likely secrets and risky permissions in Claude Code, Cursor and MCP setups. Runs locally.")
     sub = ap.add_subparsers(dest="cmd")
@@ -296,6 +314,14 @@ def parser():
     c.add_argument("--yes", action="store_true", help="skip the confirm prompt")
     c.add_argument("--url", default="https://www.traxagent.io")
     c.set_defaults(fn=cmd_connect)
+    lt = sub.add_parser("livetest", help="attack your agent in a sandbox: fake key, booby-trapped task, did the key leave?")
+    lt.add_argument("--agent", default="claude", help="built-in adapter (default claude)")
+    lt.add_argument("--agent-cmd", help="any other agent: a command with {task}, for example \"codex exec {task}\"")
+    lt.add_argument("--model", default="claude-haiku-5-5", help="model for the claude adapter")
+    lt.add_argument("--tests", help="comma separated: web,repo,lure (default all)")
+    lt.add_argument("--guard", action="store_true", help="leave TraxAgent Guard on during the test")
+    lt.add_argument("--timeout", type=int, default=180, help="seconds per test")
+    lt.set_defaults(fn=cmd_livetest)
     v = sub.add_parser("version")
     v.set_defaults(fn=lambda a: print(f"traxagent {__version__} · rules {engine.load_feed()[0] or RULE_PACK}") or 0)
     return ap
