@@ -1,6 +1,8 @@
-# TraxAgent: AI spend and agent security for your AI tools
+# TraxAgent: AI Spend and Agent Security Audit for your AI tools
 
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.traxagent%2Ftraxagent-blue)](https://registry.modelcontextprotocol.io)  [![TraxAgent MCP connector](https://glama.ai/mcp/connectors/io.traxagent/traxagent/badges/score.svg)](https://glama.ai/mcp/connectors/io.traxagent/traxagent)  [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/ccarter01011/traxagent-plugin)  [![check](https://github.com/ccarter01011/traxagent-plugin/actions/workflows/check.yml/badge.svg)](https://github.com/ccarter01011/traxagent-plugin/actions/workflows/check.yml)  [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)  ![Read-only](https://img.shields.io/badge/tools-read--only-blue)
+
+**Thank you.  We love feedback so please provide if you have any at support@traxagent.io**
 
 **Two open tools for teams that build with AI.** See who spent your AI budget and what to fix, and check your agents for risky access before someone else does.
 
