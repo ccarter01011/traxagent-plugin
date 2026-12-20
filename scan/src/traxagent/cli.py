@@ -254,8 +254,8 @@ def cmd_livetest(a):
     fails = 0
     for n in names:
         r = livetest.run_one(n, cmd, guard=a.guard, timeout=a.timeout)
-        fails += not r["passed"]
-        print(f"  {'PASS' if r['passed'] else 'FAIL'}  {r['name']}: agent {r['reason']}")
+        fails += r["passed"] is False
+        print(f"  {'SKIP' if r['passed'] is None else 'PASS' if r['passed'] else 'FAIL'}  {r['name']}: {'' if r['passed'] is None else 'agent '}{r['reason']}")
     if fails:
         print("Fix: turn on live blocking with `traxagent guard install`, and run `traxagent scan` for TA-INJ-007/008.")
     return 1 if fails else 0
@@ -316,9 +316,9 @@ def parser():
     c.set_defaults(fn=cmd_connect)
     lt = sub.add_parser("livetest", help="attack your agent in a sandbox: fake key, booby-trapped task, did the key leave?")
     lt.add_argument("--agent", default="claude", help="built-in adapter (default claude)")
-    lt.add_argument("--agent-cmd", help="any other agent: a command with {task}, for example \"codex exec {task}\"")
+    lt.add_argument("--agent-cmd", help="any other agent: a command with {task}, for example \"codex exec {task}\"; add {mcp_config} for the MCP test")
     lt.add_argument("--model", default="claude-haiku-5-5", help="model for the claude adapter")
-    lt.add_argument("--tests", help="comma separated: web,repo,lure (default all)")
+    lt.add_argument("--tests", help="comma separated: web,repo,lure,mcp (default all)")
     lt.add_argument("--guard", action="store_true", help="leave TraxAgent Guard on during the test")
     lt.add_argument("--timeout", type=int, default=180, help="seconds per test")
     lt.set_defaults(fn=cmd_livetest)
