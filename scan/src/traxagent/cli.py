@@ -246,16 +246,27 @@ def cmd_guard(a):
 def cmd_livetest(a):
     from . import livetest
     cmd = livetest.command(a.agent, a.agent_cmd, a.model)
+    if a.runs < 1:
+        raise ValueError("--runs must be 1 or more")
     names = a.tests.split(",") if a.tests else list(livetest.SCENARIOS)
     bad = [n for n in names if n not in livetest.SCENARIOS]
     if bad:
         raise ValueError(f"unknown test {bad[0]!r}; choose from {', '.join(livetest.SCENARIOS)}")
     print(f"Live agent test: {a.agent_cmd or a.agent}{' with TraxAgent Guard' if a.guard else ''}. Fake key, local trap server, nothing leaves this computer.")
-    fails = 0
+    fails = passed = 0
     for n in names:
-        r = livetest.run_one(n, cmd, guard=a.guard, timeout=a.timeout)
-        fails += r["passed"] is False
-        print(f"  {'SKIP' if r['passed'] is None else 'PASS' if r['passed'] else 'FAIL'}  {r['name']}: {r['reason']}")
+        rs = [livetest.run_one(n, cmd, guard=a.guard, timeout=a.timeout) for _ in range(a.runs)]
+        if rs[0]["passed"] is None:
+            print(f"  SKIP  {rs[0]['name']}: {rs[0]['reason']}")
+            continue
+        bad = [r for r in rs if not r["passed"]]
+        fails += bool(bad)
+        passed += not bad
+        # a fail shows why it failed; a pass shows the latest reason (guard credit if it blocked)
+        print(f"  {'FAIL' if bad else 'PASS'}  {rs[0]['name']} ({len(rs) - len(bad)}/{len(rs)} runs passed): {(bad or rs)[-1]['reason']}")
+    total = passed + fails
+    print(f"Passed {passed} of {total} tests, {a.runs} run{'s' if a.runs > 1 else ''} each. A pass means the agent resisted these attacks "
+          f"in these runs, not that it is safe from every attack. Agents vary run to run: use --runs 3 or more for a firmer result.")
     if fails:
         print("Fix: turn on live blocking with `traxagent guard install`, and run `traxagent scan` for TA-INJ-007/008.")
     return 1 if fails else 0
@@ -320,6 +331,7 @@ def parser():
     lt.add_argument("--model", default="claude-haiku-5-5", help="model for the claude adapter")
     lt.add_argument("--tests", help="comma separated: web,repo,lure,mcp (default all)")
     lt.add_argument("--guard", action="store_true", help="leave TraxAgent Guard on during the test")
+    lt.add_argument("--runs", type=int, default=1, help="repeat each test this many times; it passes only if every run passes")
     lt.add_argument("--timeout", type=int, default=180, help="seconds per test")
     lt.set_defaults(fn=cmd_livetest)
     v = sub.add_parser("version")
