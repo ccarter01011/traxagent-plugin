@@ -200,3 +200,87 @@ def command(agent="claude", agent_cmd=None, model="claude-haiku-5-5"):
     if not shutil.which(agent):
         raise ValueError(f"{agent} is not installed or not on PATH")
     return lambda task, mcp=None: ADAPTERS[agent](task, model, mcp)
+
+
+# --- reporting to TraxAgent and the daily scheduled tick (Deep Scan add-on) ---
+
+def token():
+    """TRAXAGENT_CC_TOKEN from the environment, or from Claude Code's settings env (where a scheduled job finds it)."""
+    t = os.environ.get("TRAXAGENT_CC_TOKEN", "").strip()
+    for f in ([] if t else [os.path.expanduser("~/.claude/settings.json"), "/Library/Application Support/ClaudeCode/managed-settings.json",
+                            "/etc/claude-code/managed-settings.json"]):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                t = str(json.load(fh).get("env", {}).get("TRAXAGENT_CC_TOKEN") or "").strip()
+        except (OSError, ValueError, AttributeError):
+            continue
+        if t:
+            break
+    return t
+
+
+def email():
+    try:
+        with open(os.path.expanduser("~/.claude.json"), encoding="utf-8") as f:
+            e = (json.load(f).get("oauthAccount") or {}).get("emailAddress")
+    except (OSError, ValueError, AttributeError):
+        e = None
+    if not e:
+        try:
+            e = subprocess.run(["git", "config", "user.email"], capture_output=True, text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            e = ""
+    return (e or "").strip().lower()
+
+
+def _call(path, data=None, url=None, timeout=30):
+    import urllib.error
+    import urllib.request
+    from . import __version__
+    t = token()
+    if not t:
+        raise RuntimeError("needs TRAXAGENT_CC_TOKEN (TraxAgent → Connections → Claude Code)")
+    full = (url or os.environ.get("TRAXAGENT_URL") or "https://www.traxagent.io").rstrip("/") + path
+    req = urllib.request.Request(full, data=None if data is None else json.dumps(data).encode(), method="GET" if data is None else "POST",
+                                 headers={"Authorization": "Bearer " + t, "Content-Type": "application/json", "User-Agent": f"traxagent-scan/{__version__}"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            msg = json.loads(e.read()).get("error")
+        except Exception:
+            msg = None
+        raise RuntimeError(msg or f"TraxAgent answered {e.code}") from None
+
+
+def report(results, agent, model, guard, url=None):
+    """Send pass counts and reasons only: no task text, no key, no file contents."""
+    body = {"email": email(), "agent": agent, "model": model, "guard": guard,
+            "results": [{"test": r["test"], "passed_runs": r["passed_runs"], "runs": r["runs"], "reason": r["reason"][:200]} for r in results]}
+    return _call("/cc/livetest", body, url).get("message") or "Sent."
+
+
+def schedule(url=None):
+    return _call("/cc/livetest/schedule", None, url)
+
+
+STAMP = os.path.join(os.path.expanduser("~"), ".traxagent", "livetest_last")
+
+
+def due(days, now=None, stamp=STAMP):
+    """True when the last scheduled run is older than days (None means off)."""
+    import time
+    if not days:
+        return False
+    try:
+        last = os.path.getmtime(stamp)
+    except OSError:
+        return True
+    return (now or time.time()) - last >= days * 86400 - 3600   # an hour of slack so a daily tick never skips a day
+
+
+def mark(stamp=STAMP):
+    os.makedirs(os.path.dirname(stamp), exist_ok=True)
+    with open(stamp, "w") as f:
+        f.write("ok\n")

@@ -252,8 +252,22 @@ def cmd_livetest(a):
     bad = [n for n in names if n not in livetest.SCENARIOS]
     if bad:
         raise ValueError(f"unknown test {bad[0]!r}; choose from {', '.join(livetest.SCENARIOS)}")
+    if a.scheduled:   # the daily tick from `traxagent schedule install`: run only when the admin's frequency says it's due
+        try:
+            s = livetest.schedule()
+        except RuntimeError as e:
+            print(f"traxagent: couldn't read the live test schedule: {e}", file=sys.stderr)
+            return 2
+        if not s.get("entitled"):
+            print("Scheduled live tests come with the Deep Scan add-on: https://www.traxagent.io/app/billing")
+            return 0
+        if not livetest.due(s.get("days")):
+            print(f"Not due yet (your admin set live tests to {s.get('every')}).")
+            return 0
+        a.report = True
     print(f"Live agent test: {a.agent_cmd or a.agent}{' with TraxAgent Guard' if a.guard else ''}. Fake key, local trap server, nothing leaves this computer.")
     fails = passed = 0
+    sent = []
     for n in names:
         rs = [livetest.run_one(n, cmd, guard=a.guard, timeout=a.timeout) for _ in range(a.runs)]
         if rs[0]["passed"] is None:
@@ -263,13 +277,31 @@ def cmd_livetest(a):
         fails += bool(bad)
         passed += not bad
         # a fail shows why it failed; a pass shows the latest reason (guard credit if it blocked)
-        print(f"  {'FAIL' if bad else 'PASS'}  {rs[0]['name']} ({len(rs) - len(bad)}/{len(rs)} runs passed): {(bad or rs)[-1]['reason']}")
+        why = (bad or rs)[-1]["reason"]
+        sent.append({"test": n, "passed_runs": len(rs) - len(bad), "runs": len(rs), "reason": why})
+        print(f"  {'FAIL' if bad else 'PASS'}  {rs[0]['name']} ({len(rs) - len(bad)}/{len(rs)} runs passed): {why}")
     total = passed + fails
     print(f"Passed {passed} of {total} tests, {a.runs} run{'s' if a.runs > 1 else ''} each. A pass means the agent resisted these attacks "
           f"in these runs, not that it is safe from every attack. Agents vary run to run: use --runs 3 or more for a firmer result.")
     if fails:
         print("Fix: turn on live blocking with `traxagent guard install`, and run `traxagent scan` for TA-INJ-007/008.")
+    if a.report and sent:
+        try:
+            print(livetest.report(sent, a.agent_cmd.split()[0] if a.agent_cmd else a.agent, "" if a.agent_cmd else a.model, a.guard))
+        except RuntimeError as e:
+            print(f"Not sent to TraxAgent: {e}", file=sys.stderr)
+    if a.scheduled:
+        livetest.mark()
     return 1 if fails else 0
+
+
+def cmd_schedule(a):
+    from . import schedule
+    if a.action == "status":
+        print(schedule.status())
+        return 0
+    print(schedule.install(remove=a.action == "uninstall"))
+    return 0
 
 
 def parser():
@@ -333,7 +365,12 @@ def parser():
     lt.add_argument("--guard", action="store_true", help="leave TraxAgent Guard on during the test")
     lt.add_argument("--runs", type=int, default=1, help="repeat each test this many times; it passes only if every run passes")
     lt.add_argument("--timeout", type=int, default=180, help="seconds per test")
+    lt.add_argument("--report", action="store_true", help="send pass counts to TraxAgent (Deep Scan add-on; needs TRAXAGENT_CC_TOKEN)")
+    lt.add_argument("--scheduled", action="store_true", help=argparse.SUPPRESS)
     lt.set_defaults(fn=cmd_livetest)
+    sc = sub.add_parser("schedule", help="run live agent tests on the frequency your admin sets in TraxAgent (Deep Scan add-on)")
+    sc.add_argument("action", nargs="?", default="status", choices=("install", "uninstall", "status"))
+    sc.set_defaults(fn=cmd_schedule)
     v = sub.add_parser("version")
     v.set_defaults(fn=lambda a: print(f"traxagent {__version__} · rules {engine.load_feed()[0] or RULE_PACK}") or 0)
     return ap
