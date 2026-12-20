@@ -6,7 +6,7 @@
 
 **Two open tools for teams that build with AI.** See who spent your AI budget and what to fix, and check your agents for risky access before someone else does.
 
-**Pick a tool.** Each has its own section below; click a badge to jump to it.
+**Pick a tool.** Each has its own section below; **click a badge to jump to it.**
 
 | | [![AI spend](https://img.shields.io/badge/1-AI%20SPEND-2563eb?style=for-the-badge)](#ai-spend) | [![Agent Security Scan](https://img.shields.io/badge/2-AGENT%20SECURITY%20SCAN-c2410c?style=for-the-badge)](#agent-security-scan) |
 |---|---|---|
