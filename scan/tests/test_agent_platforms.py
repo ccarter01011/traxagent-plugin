@@ -244,9 +244,9 @@ class Targets(unittest.TestCase):
     def test_argv_and_due(self):
         import tempfile
         from traxagent import targets
-        n = {"id": 3, "kind": "n8n", "location": "https://n.example.com", "days": 1}
-        self.assertEqual(targets.argv(n), ["connect", "--n8n-url", "https://n.example.com", "--n8n-only", "--yes"])
-        f = {"id": 4, "kind": "folder", "location": "/tmp/x", "days": 7}
+        n = {"id": 3, "name": "n", "kind": "n8n", "location": "https://n.example.com", "days": 1}
+        self.assertEqual(targets.argv(n), ["connect", "--n8n-url", "https://n.example.com", "--n8n-only", "--yes", "--source", "n"])
+        f = {"id": 4, "name": "f", "kind": "folder", "location": "/tmp/x", "days": 7}
         self.assertEqual(targets.argv(f)[:2], ["connect", "/tmp/x"])
         with tempfile.TemporaryDirectory() as d:
             self.assertTrue(targets.due(n, dir=d))

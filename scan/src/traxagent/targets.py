@@ -42,8 +42,8 @@ def mark(t, dir=None):
 def argv(t):
     """The `traxagent connect` arguments that scan and send one target."""
     if t["kind"] == "n8n":
-        return ["connect", "--n8n-url", t["location"], "--n8n-only", "--yes"]
-    return ["connect", os.path.expanduser(t["location"]), "--no-global", "--yes"]
+        return ["connect", "--n8n-url", t["location"], "--n8n-only", "--yes", "--source", t["name"]]
+    return ["connect", os.path.expanduser(t["location"]), "--no-global", "--yes", "--source", t["name"]]
 
 
 def run_due(run, force=False, only=None, out=print):

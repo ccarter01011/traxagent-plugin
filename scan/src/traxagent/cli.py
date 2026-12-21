@@ -199,6 +199,8 @@ def _email():
 def cmd_connect(a):
     _, configs, findings = _scan(a)
     body = payload(findings, configs, (a.email or _email()).strip().lower())
+    if a.source:
+        body["source"] = a.source   # a scan target's name: keeps this scan apart from the computer's own settings scan
     print(json.dumps(body, indent=2))
     if a.dry_run:
         print("\nDry run: nothing was sent.")
@@ -384,6 +386,7 @@ def parser():
     c.add_argument("--n8n-url", help="also read the workflows on a live n8n, read-only; the API key comes from N8N_API_KEY")
     c.add_argument("--n8n-only", action="store_true", help="with --n8n-url: only that n8n, not this folder or home-folder configs")
     c.add_argument("--email")
+    c.add_argument("--source", help="name this scan, so it is kept next to your other scans instead of replacing them")
     c.add_argument("--yes", action="store_true", help="skip the confirm prompt")
     c.add_argument("--url", default="https://www.traxagent.io")
     c.set_defaults(fn=cmd_connect)
