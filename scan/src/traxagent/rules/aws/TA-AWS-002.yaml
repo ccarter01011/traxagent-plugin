@@ -1,0 +1,12 @@
+id: TA-AWS-002
+title: Bedrock agent has no guardrail
+category: aws
+severity: medium
+weight: 8
+applies_to: [aws_agent]
+matcher:
+  type: python
+  check: aws_agent_no_guardrail
+message: "{server} is a Bedrock agent with no GuardrailConfiguration."
+fix: "Attach a Bedrock Guardrail (GuardrailConfiguration with a guardrail id and version) to filter prompt attacks and sensitive data in and out."
+tags: [aws, bedrock]

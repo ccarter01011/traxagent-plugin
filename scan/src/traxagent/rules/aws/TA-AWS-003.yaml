@@ -1,0 +1,12 @@
+id: TA-AWS-003
+title: Bedrock agent can write and run code
+category: aws
+severity: medium
+weight: 10
+applies_to: [aws_agent]
+matcher:
+  type: python
+  check: aws_code_interpreter
+message: "{server} has the built-in code interpreter switched on."
+fix: "Switch the code interpreter off unless the agent needs it, and keep sensitive data out of its sessions. Text from users or documents can steer what it runs."
+tags: [aws, bedrock, code-execution]

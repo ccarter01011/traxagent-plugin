@@ -1,7 +1,90 @@
 {
  "min_version": "0.1.0",
- "pack": "2026.12.6",
+ "pack": "2026.12.7",
  "rules": [
+  {
+   "applies_to": [
+    "aws_agent"
+   ],
+   "category": "aws",
+   "fix": "Give the agent's role only the actions it needs, on the specific resource ARNs it uses. An agent steered by a prompt injection can use everything its role allows.",
+   "id": "TA-AWS-001",
+   "matcher": {
+    "check": "aws_wildcard_role",
+    "type": "python"
+   },
+   "message": "{server} allows {action} on all resources, next to a Bedrock agent or AgentCore runtime.",
+   "severity": "high",
+   "tags": [
+    "aws",
+    "bedrock",
+    "iam"
+   ],
+   "title": "Bedrock agent or AgentCore role can do anything on everything",
+   "weight": 15
+  },
+  {
+   "applies_to": [
+    "aws_agent"
+   ],
+   "category": "aws",
+   "fix": "Attach a Bedrock Guardrail (GuardrailConfiguration with a guardrail id and version) to filter prompt attacks and sensitive data in and out.",
+   "id": "TA-AWS-002",
+   "matcher": {
+    "check": "aws_agent_no_guardrail",
+    "type": "python"
+   },
+   "message": "{server} is a Bedrock agent with no GuardrailConfiguration.",
+   "severity": "medium",
+   "tags": [
+    "aws",
+    "bedrock"
+   ],
+   "title": "Bedrock agent has no guardrail",
+   "weight": 8
+  },
+  {
+   "applies_to": [
+    "aws_agent"
+   ],
+   "category": "aws",
+   "fix": "Switch the code interpreter off unless the agent needs it, and keep sensitive data out of its sessions. Text from users or documents can steer what it runs.",
+   "id": "TA-AWS-003",
+   "matcher": {
+    "check": "aws_code_interpreter",
+    "type": "python"
+   },
+   "message": "{server} has the built-in code interpreter switched on.",
+   "severity": "medium",
+   "tags": [
+    "aws",
+    "bedrock",
+    "code-execution"
+   ],
+   "title": "Bedrock agent can write and run code",
+   "weight": 10
+  },
+  {
+   "applies_to": [
+    "aws_agent"
+   ],
+   "category": "aws",
+   "fix": "Set AllowedAudience and/or AllowedClients so only your own app's tokens are accepted. Today any token your identity provider issues, for any app, can call this agent.",
+   "id": "TA-AWS-004",
+   "matcher": {
+    "check": "aws_open_jwt",
+    "type": "python"
+   },
+   "message": "{server} has a custom JWT authorizer with no allowed audience and no allowed clients.",
+   "severity": "high",
+   "tags": [
+    "aws",
+    "agentcore",
+    "auth"
+   ],
+   "title": "AgentCore JWT authorizer accepts any token from the issuer",
+   "weight": 12
+  },
   {
    "applies_to": [
     "source"
@@ -265,6 +348,67 @@
   },
   {
    "applies_to": [
+    "n8n"
+   ],
+   "category": "n8n",
+   "fix": "Replace it with a purpose-built node, or run it in a separate n8n instance with no secrets. If the workflow is triggered by outside input or an AI agent, anyone who steers that input can run commands.",
+   "id": "TA-N8N-001",
+   "matcher": {
+    "check": "n8n_execute_command",
+    "type": "python"
+   },
+   "message": "{server} is an Execute Command node: this workflow can run any shell command on the n8n host.",
+   "severity": "high",
+   "tags": [
+    "n8n",
+    "shell"
+   ],
+   "title": "n8n workflow runs shell commands",
+   "weight": 15
+  },
+  {
+   "applies_to": [
+    "n8n"
+   ],
+   "category": "n8n",
+   "fix": "Set the Webhook node's Authentication to Header, Basic or JWT auth, and check the sender before the workflow acts. Anyone who finds the URL can trigger it, and text they send can steer an AI agent.",
+   "id": "TA-N8N-002",
+   "matcher": {
+    "check": "n8n_open_webhook",
+    "type": "python"
+   },
+   "message": "{server} accepts requests with no authentication, in a workflow that can {does}.",
+   "severity": "high",
+   "tags": [
+    "n8n",
+    "webhook",
+    "prompt-injection"
+   ],
+   "title": "Open webhook in a workflow that can run code or drive an AI agent",
+   "weight": 15
+  },
+  {
+   "applies_to": [
+    "n8n"
+   ],
+   "category": "n8n",
+   "fix": "Move it into an n8n credential (Header Auth) and select that credential in the node, then rotate the value: it is already in this file.",
+   "id": "TA-N8N-003",
+   "matcher": {
+    "check": "n8n_typed_auth_header",
+    "type": "python"
+   },
+   "message": "{server} has a {header} value typed into the node, so it is saved in every export of this workflow.",
+   "severity": "high",
+   "tags": [
+    "n8n",
+    "secrets"
+   ],
+   "title": "Auth header typed into an n8n node",
+   "weight": 12
+  },
+  {
+   "applies_to": [
     "mcp",
     "claude_state"
    ],
@@ -423,7 +567,9 @@
     "claude_settings",
     "claude_state",
     "env",
-    "other"
+    "other",
+    "n8n",
+    "aws_agent"
    ],
    "category": "secrets",
    "fix": "Move the key to an environment variable or your OS keychain and reference it by name, for example ${ANTHROPIC_API_KEY}. Then rotate it: anyone who has read this file has it.",
@@ -450,7 +596,9 @@
     "claude_settings",
     "claude_state",
     "env",
-    "other"
+    "other",
+    "n8n",
+    "aws_agent"
    ],
    "category": "secrets",
    "fix": "Move it to an environment variable or a secret manager and rotate it. For GitHub, use a fine-grained token limited to the repos the server needs.",
@@ -552,6 +700,26 @@
     "mcp"
    ],
    "title": "Bearer or basic token in an MCP header",
+   "weight": 15
+  },
+  {
+   "applies_to": [
+    "aws_agent"
+   ],
+   "category": "secrets",
+   "fix": "Keep it in AWS Secrets Manager or Parameter Store and read it at run time, then rotate it: it is in this file and in the repo history.",
+   "id": "TA-SEC-007",
+   "matcher": {
+    "check": "aws_env_secret",
+    "type": "python"
+   },
+   "message": "{server} has {field} written in the template.",
+   "severity": "high",
+   "tags": [
+    "secrets",
+    "aws"
+   ],
+   "title": "Secret written in an agent template's environment",
    "weight": 15
   },
   {
@@ -717,5 +885,5 @@
    "weight": 12
   }
  ],
- "updated": "2026-12-18"
+ "updated": "2026-12-21"
 }

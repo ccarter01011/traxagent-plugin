@@ -2,7 +2,7 @@
 
 *Agent Security Scan: a free security audit of your AI agents.*
 
-Flags likely secrets and risky permissions in Claude Code, Cursor and MCP setups. It runs on your computer and sends nothing about it unless you run `traxagent connect`. Once a week it downloads new rules (see below).
+Flags likely secrets and risky permissions in Claude Code, Cursor, MCP, n8n and AWS Bedrock Agents and AgentCore setups. It runs on your computer and sends nothing about it unless you run `traxagent connect`. Once a week it downloads new rules (see below).
 
 ```bash
 git clone https://github.com/ccarter01011/traxagent-plugin

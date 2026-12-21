@@ -298,3 +298,125 @@ def agent_code(configs, pattern, langs=None, secret=False):
                     hit["secret"] = m.group(0)
                     hit["match"] = kind_of(m.group(0))
                 yield hit
+
+
+# ---------- n8n workflow exports ----------
+def _n8n_nodes(configs):
+    for c in configs:
+        if c.kind == "n8n":
+            for n in c.data.get("nodes") or []:
+                if isinstance(n, dict):
+                    yield c, n, str(n.get("type") or ""), str(n.get("name") or "node")
+
+
+def n8n_execute_command(configs):
+    for c, n, t, name in _n8n_nodes(configs):
+        if t == "n8n-nodes-base.executeCommand":
+            yield {"config": c, "server": name, "needle": name}
+
+
+N8N_SINKS = {"n8n-nodes-base.executeCommand": "run shell commands", "n8n-nodes-base.code": "run code", "n8n-nodes-base.ssh": "reach servers over SSH",
+             "@n8n/n8n-nodes-langchain.agent": "drive an AI agent"}
+
+
+def n8n_open_webhook(configs):
+    """A webhook with no authentication, in a workflow that can run commands or code, or drive an AI agent."""
+    by_file = {}
+    for c, n, t, name in _n8n_nodes(configs):
+        by_file.setdefault(c.path, (c, [], set()))
+        if t == "n8n-nodes-base.webhook" and ((n.get("parameters") or {}).get("authentication") or "none") == "none":
+            by_file[c.path][1].append(name)
+        if t in N8N_SINKS:
+            by_file[c.path][2].add(N8N_SINKS[t])
+    for c, hooks, sinks in by_file.values():
+        for h in hooks if sinks else []:
+            yield {"config": c, "server": h, "needle": h, "does": " and ".join(sorted(sinks))}
+
+
+AUTH_HEADERS = {"authorization", "x-api-key", "api-key", "apikey", "x-auth-token"}
+
+
+def n8n_typed_auth_header(configs):
+    """An auth header value typed into a node (not an n8n expression and not the credential store), so it sits in every export."""
+    for c, n, t, name in _n8n_nodes(configs):
+        p = n.get("parameters") or {}
+        hdrs = ((p.get("headerParameters") or {}).get("parameters") or []) + ((p.get("options") or {}).get("headers") or [])
+        for h in hdrs:
+            if isinstance(h, dict) and str(h.get("name") or "").lower() in AUTH_HEADERS:
+                v = str(h.get("value") or "")
+                if len(v) >= 12 and not v.startswith("="):
+                    yield {"config": c, "server": name, "needle": v, "secret": re.sub(r"^(Bearer|Basic|Token)\s+", "", v), "header": h["name"]}
+
+
+# ---------- AWS agent templates: Bedrock Agents, AgentCore ----------
+def _aws(configs):
+    for c in configs:
+        if c.kind == "aws_agent":
+            res = c.data.get("Resources")
+            if isinstance(res, dict):
+                for name, r in res.items():
+                    if isinstance(r, dict):
+                        yield c, str(name), str(r.get("Type") or ""), (r.get("Properties") if isinstance(r.get("Properties"), dict) else {})
+
+
+def _lower(o):
+    if isinstance(o, dict):
+        return {str(k).lower().replace("_", ""): _lower(v) for k, v in o.items()}
+    return [_lower(x) for x in o] if isinstance(o, list) else o
+
+
+def _as_list(v):
+    return v if isinstance(v, list) else [] if v is None else [v]
+
+
+def aws_wildcard_role(configs):
+    """An Allow statement with a wildcard action on all resources, in a template that defines a Bedrock agent or AgentCore runtime."""
+    agents = {c.path for c, n, t, p in _aws(configs) if t.startswith(("AWS::Bedrock::Agent", "AWS::BedrockAgentCore::Runtime"))}
+    for c, name, t, p in _aws(configs):
+        if c.path not in agents or t not in ("AWS::IAM::Role", "AWS::IAM::Policy", "AWS::IAM::ManagedPolicy"):
+            continue
+        docs = [p.get("PolicyDocument")] + [(x or {}).get("PolicyDocument") for x in _as_list(p.get("Policies")) if isinstance(x, dict)]
+        for d in docs:
+            for st in (_as_list(d.get("Statement")) if isinstance(d, dict) else []):
+                if not isinstance(st, dict) or st.get("Effect") != "Allow":
+                    continue
+                acts = [a for a in _as_list(st.get("Action")) if isinstance(a, str)]
+                wide = [a for a in acts if a in ("*", "*:*") or (a.endswith(":*") and a.split(":")[0] in ("iam", "bedrock", "bedrock-agentcore", "lambda", "sts"))]
+                if wide and "*" in _as_list(st.get("Resource")):
+                    yield {"config": c, "server": name, "needle": name, "action": wide[0]}
+
+
+def aws_agent_no_guardrail(configs):
+    for c, name, t, p in _aws(configs):
+        if t == "AWS::Bedrock::Agent" and not p.get("GuardrailConfiguration"):
+            yield {"config": c, "server": name, "needle": name}
+
+
+def aws_code_interpreter(configs):
+    for c, name, t, p in _aws(configs):
+        if t == "AWS::Bedrock::Agent":
+            for g in _as_list(p.get("ActionGroups")):
+                if isinstance(g, dict) and g.get("ParentActionGroupSignature") == "AMAZON.CodeInterpreter" and g.get("ActionGroupState") != "DISABLED":
+                    yield {"config": c, "server": name, "needle": name}
+
+
+def aws_open_jwt(configs):
+    """An AgentCore JWT authorizer that names no audience and no client, so any token the identity provider issues gets in."""
+    cands = [(c, n, p) for c, n, t, p in _aws(configs) if t == "AWS::BedrockAgentCore::Runtime"]
+    cands += [(c, str(k), v) for c in configs if c.kind == "aws_agent" and isinstance(c.data.get("agents"), dict)
+              for k, v in c.data["agents"].items() if isinstance(v, dict)]
+    for c, name, p in cands:
+        auth = _lower(p).get("authorizerconfiguration")
+        jwt = auth.get("customjwtauthorizer") if isinstance(auth, dict) else None
+        if isinstance(jwt, dict) and not jwt.get("allowedaudience") and not jwt.get("allowedclients"):
+            yield {"config": c, "server": name, "needle": name}
+
+
+def aws_env_secret(configs):
+    """A literal value in an environment block of a Lambda, agent runtime or AgentCore runtime, named like a secret."""
+    for c, name, t, p in _aws(configs):
+        envs = [p.get("EnvironmentVariables"), (p.get("Environment") or {}).get("Variables") if isinstance(p.get("Environment"), dict) else None]
+        for env in envs:
+            for k, v in (env.items() if isinstance(env, dict) else []):
+                if isinstance(v, str) and SECRET_NAME.search(str(k)) and len(v) >= 16 and not v.startswith(("$", "arn:")) and "{{" not in v:
+                    yield {"config": c, "server": name, "needle": v, "secret": v, "field": str(k)}

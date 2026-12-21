@@ -1,0 +1,12 @@
+id: TA-AWS-001
+title: Bedrock agent or AgentCore role can do anything on everything
+category: aws
+severity: high
+weight: 15
+applies_to: [aws_agent]
+matcher:
+  type: python
+  check: aws_wildcard_role
+message: "{server} allows {action} on all resources, next to a Bedrock agent or AgentCore runtime."
+fix: "Give the agent's role only the actions it needs, on the specific resource ARNs it uses. An agent steered by a prompt injection can use everything its role allows."
+tags: [aws, bedrock, iam]

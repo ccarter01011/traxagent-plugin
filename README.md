@@ -9,7 +9,7 @@
 | | [![AI spend](https://img.shields.io/badge/1-AI%20SPEND-2563eb?style=for-the-badge)](#ai-spend) | [![Agent Security Scan](https://img.shields.io/badge/2-AGENT%20SECURITY%20SCAN-c2410c?style=for-the-badge)](#agent-security-scan) |
 |---|---|---|
 | **Answers** | Who spent our AI budget, and what should we fix? | Which of our agents can leak a key or reach too much? |
-| **Covers** | Claude, OpenAI and Gemini APIs, Claude Code, Codex, Cursor, seats | Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI, MCP |
+| **Covers** | Claude, OpenAI and Gemini APIs, Claude Code, Codex, Cursor, seats | Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI, MCP, n8n, AWS Bedrock Agents and AgentCore |
 | **Runs** | In Claude, ChatGPT, Cursor or VS Code, read-only | On your computer, offline; JSON and SARIF for CI |
 | **Start** | `/plugin marketplace add ccarter01011/traxagent-plugin` | [Install it, or a one-line quick look](#two-ways-to-run-it) |
 
@@ -197,7 +197,7 @@ TraxAgent is the product behind this plugin. Results can include its own message
 
 ## Agent Security Scan
 
-*A free security audit of your AI agents: 30 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
+*A free security audit of your AI agents: 38 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
 
 > ### ▶ Try it now: one line, no account, nothing installed
 > ```bash
@@ -247,7 +247,7 @@ Findings
 
 | | **Install it** (recommended) | **Quick look** |
 |---|---|---|
-| Checks | All 28, including your agents' code, plus `traxagent rules update` for new ones | A smaller core set (configs only), with the same score and grade |
+| Checks | All 38, including your agents' code, plus `traxagent rules update` for new ones | A smaller core set (configs only), with the same score and grade |
 | Needs | Python 3.9+ and git, no admin rights | Python 3 only |
 | Trust | Open source you can read before running; it only changes when you update | Runs whatever traxagent.io serves at that moment |
 | Extras | `guard` (blocks risky agent actions live), `explain`, `--tools` (tool poisoning), `--ai` (attack paths from Claude, opt-in), JSON and SARIF output, CI exit codes, weekly rule updates, `connect` | `--send` to your TraxAgent registry; it finds your token in Claude Code's settings |
@@ -341,8 +341,16 @@ It looks for the vulnerabilities attackers use against AI agents: credential exp
 | TA-CODE-003 | high | Framework's dangerous mode on (`allow_dangerous_code`, Python REPL or shell tools, code execution outside Docker) |
 | TA-CODE-004 | high | LangChain file tool without `root_dir` |
 | TA-CODE-005 | critical | Key written into agent code |
+| TA-N8N-001 | high | n8n Execute Command node (runs any shell command) |
+| TA-N8N-002 | high | n8n webhook with no authentication, in a workflow that can run code or drive an AI agent |
+| TA-N8N-003 | high | Auth header typed into an n8n node, so it is saved in every export |
+| TA-AWS-001 | high | Bedrock agent or AgentCore role that allows a wildcard action on all resources |
+| TA-AWS-002 | medium | Bedrock agent with no guardrail |
+| TA-AWS-003 | medium | Bedrock agent with the built-in code interpreter on |
+| TA-AWS-004 | high | AgentCore JWT authorizer with no allowed audience or client |
+| TA-SEC-007 | high | Secret written into an AWS agent template's environment |
 
-It reads `~/.claude.json`, `~/.claude/settings*.json`, Claude Desktop's config, `~/.cursor/mcp.json`, Windsurf's `~/.codeium/windsurf/mcp_config.json`, Gemini CLI's `~/.gemini/settings.json`, Continue's `~/.continue/config.json`, and in the scanned folder `.mcp.json`, `.claude/settings*.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp_config.json`, `.gemini/settings.json`, `.env*` and any JSON file with an `mcpServers` key.
+It reads `~/.claude.json`, `~/.claude/settings*.json`, Claude Desktop's config, `~/.cursor/mcp.json`, Windsurf's `~/.codeium/windsurf/mcp_config.json`, Gemini CLI's `~/.gemini/settings.json`, Continue's `~/.continue/config.json`, and in the scanned folder `.mcp.json`, `.claude/settings*.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp_config.json`, `.gemini/settings.json`, `.env*`, any JSON file with an `mcpServers` key, exported n8n workflow JSON, and AWS Bedrock Agents and AgentCore templates (CloudFormation, SAM, CDK output as JSON or YAML, and `.bedrock_agentcore.yaml`). The AWS checks read templates only: there is no AWS connection, and Terraform is not read yet.
 
 ### In CI
 
@@ -382,7 +390,7 @@ More detail: [Security](https://www.traxagent.io/security?ref=github-plugin) · 
 |---|---|
 | `/spend-audit` command | Local Claude Code cost report from your session logs. No account, nothing sent |
 | `/connect-local` command | Connect TraxAgent without handing over an admin key: [`collector/traxagent_sync.py`](collector/) (in this repository, outside the plugin folder) reads your Anthropic and OpenAI usage on your computer and sends only counts and dollars, with an upload token. Plain Python, standard library only; add `--dry-run` to read the file before anything is sent |
-| [`scan/`](scan/) | TraxAgent Scan CLI (`traxagent scan`): 28 YAML rules for keys, permissions, injection paths, agent code and unpinned servers, with text, JSON and SARIF output and CI exit codes. Python, PyYAML only |
+| [`scan/`](scan/) | TraxAgent Scan CLI (`traxagent scan`): 38 YAML rules for keys, permissions, injection paths, agent code, unpinned servers, n8n workflows and AWS Bedrock Agents and AgentCore templates, with text, JSON and SARIF output and CI exit codes. Python, PyYAML only |
 | [`collector/agent-scan.py`](collector/) | Local risky-access scan of Claude Code, Cursor and MCP settings. Runs offline; `--send` adds redacted findings (rule ids and names, never values) to your AI registry |
 | `ai-spend-demo` MCP server | The same tools on a sample company, no sign-in |
 | `ai-spend` MCP server | Read-only tools: `get_spend_summary`, `get_spend`, `get_people_spend`, `list_fixes`, `get_fix_prompt`, `get_task_quality`, `get_ai_registry`, `list_api_keys`, `check_ship_policy` |

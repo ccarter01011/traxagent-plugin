@@ -1,0 +1,12 @@
+id: TA-N8N-001
+title: n8n workflow runs shell commands
+category: n8n
+severity: high
+weight: 15
+applies_to: [n8n]
+matcher:
+  type: python
+  check: n8n_execute_command
+message: "{server} is an Execute Command node: this workflow can run any shell command on the n8n host."
+fix: "Replace it with a purpose-built node, or run it in a separate n8n instance with no secrets. If the workflow is triggered by outside input or an AI agent, anyone who steers that input can run commands."
+tags: [n8n, shell]

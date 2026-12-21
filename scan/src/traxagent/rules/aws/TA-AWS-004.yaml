@@ -1,0 +1,12 @@
+id: TA-AWS-004
+title: AgentCore JWT authorizer accepts any token from the issuer
+category: aws
+severity: high
+weight: 12
+applies_to: [aws_agent]
+matcher:
+  type: python
+  check: aws_open_jwt
+message: "{server} has a custom JWT authorizer with no allowed audience and no allowed clients."
+fix: "Set AllowedAudience and/or AllowedClients so only your own app's tokens are accepted. Today any token your identity provider issues, for any app, can call this agent."
+tags: [aws, agentcore, auth]

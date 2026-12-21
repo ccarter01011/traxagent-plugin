@@ -1,0 +1,12 @@
+id: TA-N8N-003
+title: Auth header typed into an n8n node
+category: n8n
+severity: high
+weight: 12
+applies_to: [n8n]
+matcher:
+  type: python
+  check: n8n_typed_auth_header
+message: "{server} has a {header} value typed into the node, so it is saved in every export of this workflow."
+fix: "Move it into an n8n credential (Header Auth) and select that credential in the node, then rotate the value: it is already in this file."
+tags: [n8n, secrets]

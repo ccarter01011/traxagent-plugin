@@ -10,7 +10,10 @@ SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "bu
 # shortcut: fixed skip list instead of full .gitignore parsing; upgrade when users report noise from ignored folders
 SOURCE_EXT = (".py", ".ts", ".js", ".mjs", ".cjs", ".tsx")
 MAX_SOURCE = 3000   # shortcut: first 3000 source files per scan; raise if big monorepos report misses
-PROJECT_NAMES = {".mcp.json", "claude_desktop_config.json", "mcp.json", "mcp_config.json"}
+PROJECT_NAMES = {".mcp.json", "claude_desktop_config.json", "mcp.json", "mcp_config.json", ".bedrock_agentcore.yaml"}
+TEMPLATE_EXT = (".json", ".yaml", ".yml", ".template")   # n8n workflow exports and AWS agent templates live in these
+N8N_MARK = ("n8n-nodes-base.", "@n8n/n8n-nodes-")
+AWS_MARK = ("AWS::Bedrock::", "AWS::BedrockAgentCore::")
 INSTRUCTION_NAMES = {"SKILL.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", "copilot-instructions.md"}
 MAX_INSTRUCTIONS = 500   # shortcut: first 500 skill/instruction files from the home folder; raise if plugin-heavy setups report misses
 
@@ -83,14 +86,29 @@ def project_paths(root):
             elif name.endswith(SOURCE_EXT) and n < MAX_SOURCE:
                 n += 1
                 yield p
-            elif name.endswith(".json") and os.path.getsize(p) < MAX_BYTES:
+            elif name.endswith(TEMPLATE_EXT) and os.path.getsize(p) < MAX_BYTES:
                 try:
                     with open(p, encoding="utf-8") as f:
                         head = f.read(MAX_BYTES)
                 except (OSError, UnicodeDecodeError):
                     continue
-                if '"mcpServers"' in head:
+                if ('"mcpServers"' in head and name.endswith(".json")) or any(m in head for m in N8N_MARK + AWS_MARK):
                     yield p
+
+
+def _yaml(text):
+    """YAML with CloudFormation tags (!Ref, !Sub, ...) read as plain values; None when it can't be read."""
+    import yaml
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    Loader.add_multi_constructor("!", lambda ld, suffix, node: ld.construct_scalar(node) if isinstance(node, yaml.ScalarNode) else
+                                 ld.construct_sequence(node) if isinstance(node, yaml.SequenceNode) else ld.construct_mapping(node))
+    try:
+        return yaml.load(text, Loader=Loader)
+    except yaml.YAMLError:
+        return None
 
 
 def load(path, scope, root):
@@ -108,12 +126,21 @@ def load(path, scope, root):
         return Config(path, "env", text, scope=scope)
     if _instruction(os.path.relpath(path, root), name) or _instruction(path, name):
         return Config(path, "instructions", text, scope=scope)
+    if name.endswith((".yaml", ".yml", ".template")):
+        data = _yaml(text)
+        if isinstance(data, dict) and (name == ".bedrock_agentcore.yaml" or any(m in text for m in AWS_MARK)):
+            return Config(path, "aws_agent", text, data, scope=scope)
+        return Config(path, "other", text, scope=scope)
     try:
         data = json.loads(text)
     except ValueError:
         return Config(path, "other", text, scope=scope)
     if not isinstance(data, dict):
         return Config(path, "other", text, scope=scope)
+    if isinstance(data.get("nodes"), list) and any(m in text for m in N8N_MARK):
+        return Config(path, "n8n", text, data, scope=scope)
+    if any(m in text for m in AWS_MARK):
+        return Config(path, "aws_agent", text, data, scope=scope)
     servers = dict(data.get("mcpServers") or {})
     kind = "mcp"
     if name == ".claude.json":

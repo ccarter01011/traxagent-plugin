@@ -1,0 +1,12 @@
+id: TA-N8N-002
+title: Open webhook in a workflow that can run code or drive an AI agent
+category: n8n
+severity: high
+weight: 15
+applies_to: [n8n]
+matcher:
+  type: python
+  check: n8n_open_webhook
+message: "{server} accepts requests with no authentication, in a workflow that can {does}."
+fix: "Set the Webhook node's Authentication to Header, Basic or JWT auth, and check the sender before the workflow acts. Anyone who finds the URL can trigger it, and text they send can steer an AI agent."
+tags: [n8n, webhook, prompt-injection]
