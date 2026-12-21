@@ -270,6 +270,24 @@ curl -fsSL https://www.traxagent.io/agent-scan.py | python3 -
 
 Add `--send` to put the findings on your TraxAgent AI registry, where you can print or email the report: `curl -fsSL https://www.traxagent.io/agent-scan.py -o agent-scan.py && python3 agent-scan.py --send`
 
+### Scan your n8n, LangGraph and AWS agents, step by step
+
+Install it once (above), then pick the one that matches where your agents live. Each is read-only and sends nothing unless you add `--send`.
+
+**n8n, live instance** (what is actually running)
+1. In n8n open Settings, then n8n API, and create a key with read scope.
+2. `export N8N_API_KEY=paste-the-key-here`
+3. `traxagent scan --n8n-url https://your-n8n-address --n8n-only`
+4. It prints "Read N workflow(s)": check N against the count in n8n. Findings come with a fix for each.
+
+**n8n, exported files** (no key needed): export each workflow as JSON into one folder, then `traxagent scan ./that-folder --no-global`.
+
+**LangGraph, LangChain, CrewAI, AutoGen, OpenAI and Claude Agents SDK projects**: `traxagent scan path/to/your/agent-project`. It reads the Python and JavaScript files plus the project's `.env` and MCP configs: shell commands, eval, file tools with no folder limit and keys written in code.
+
+**AWS Bedrock Agents and AgentCore**: `traxagent scan path/to/your/infra`. It reads CloudFormation, SAM, CDK output, Terraform `.tf` files and `.bedrock_agentcore.yaml`. No AWS login is used.
+
+**Everything at once**: run `traxagent scan` from your project root. It covers the folder plus your home-folder agent configs. Add `--n8n-url ... ` to include a live n8n in the same report.
+
 ### Block attacks as they happen: `traxagent guard`
 
 The scan finds weak settings. The guard stops the moves an attacker steers an agent into, the moment the agent tries them. It's a Claude Code hook that checks every tool call before it runs, locally, and blocks:
