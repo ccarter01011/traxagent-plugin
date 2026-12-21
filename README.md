@@ -290,6 +290,8 @@ Install it once (above), then pick the one that matches where your agents live. 
 
 **Send the results to your dashboard** (optional): in TraxAgent open Connections, Claude Code, and copy your token. Then `export TRAXAGENT_CC_TOKEN=paste-the-token` and run `traxagent connect` with the same options as the scan, for example `traxagent connect --n8n-url https://your-n8n --n8n-only`. Add `--dry-run` first to see exactly what would be sent: only rule ids, names and counts, never keys. Without `--dry-run` it shows the same and asks y/N before sending. The findings then appear under AI Registry & Security, Security.
 
+**Scan on a schedule:** an admin adds targets (a live n8n, or a folder such as your LangGraph project) once in TraxAgent under AI Registry & Security, Security, with how often and an on/off switch. On each computer that should run them, run `traxagent schedule install` once. A daily check at 10:00 pulls the list, scans what is due and sends the results. Targets hold no keys: put a live n8n's read-only key in `~/.traxagent/n8n.key` (chmod 600) or `N8N_API_KEY`. `traxagent targets list` shows the list, `traxagent targets run --force` runs it now.
+
 **No pipx?** Either `brew install pipx && pipx ensurepath` (then open a new Terminal window), or use the three-line install above (`git clone`, `python3 -m venv ~/.traxagent`, `pip install`) and run `~/.traxagent/bin/traxagent` instead of `traxagent`.
 
 ### Block attacks as they happen: `traxagent guard`

@@ -5,6 +5,7 @@ Credentials come back as names and ids only, never values.
 """
 
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -13,6 +14,22 @@ from .discover import Config
 
 MAX_PAGES = 40            # shortcut: 40 pages of 100 workflows; raise if an instance has more
 MAX_BYTES = 20 * 1024 * 1024
+
+
+KEYFILE = os.path.join(os.path.expanduser("~"), ".traxagent", "n8n.key")
+
+
+def key():
+    """N8N_API_KEY from the environment, else the first line of ~/.traxagent/n8n.key (where a scheduled scan finds it).
+    shortcut: one n8n key per computer; use the environment variable for a second instance."""
+    k = os.environ.get("N8N_API_KEY", "").strip()
+    if not k:
+        try:
+            with open(KEYFILE, encoding="utf-8") as f:
+                k = f.readline().strip()
+        except OSError:
+            pass
+    return k
 
 
 def fetch(url, key, timeout=20):

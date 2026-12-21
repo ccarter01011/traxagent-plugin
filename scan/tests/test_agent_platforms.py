@@ -238,3 +238,33 @@ class LiveN8n(unittest.TestCase):
             n8n_live.fetch("https://n8n.example.com", "")
         with self.assertRaises(ValueError):
             n8n_live.fetch("http://n8n.example.com", "k")
+
+
+class Targets(unittest.TestCase):
+    def test_argv_and_due(self):
+        import tempfile
+        from traxagent import targets
+        n = {"id": 3, "kind": "n8n", "location": "https://n.example.com", "days": 1}
+        self.assertEqual(targets.argv(n), ["connect", "--n8n-url", "https://n.example.com", "--n8n-only", "--yes"])
+        f = {"id": 4, "kind": "folder", "location": "/tmp/x", "days": 7}
+        self.assertEqual(targets.argv(f)[:2], ["connect", "/tmp/x"])
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(targets.due(n, dir=d))
+            targets.mark(n, dir=d)
+            self.assertFalse(targets.due(n, dir=d))
+            self.assertTrue(targets.due(n, force=True, dir=d))
+            self.assertTrue(targets.due(n, now=__import__("time").time() + 86400, dir=d))
+
+    def test_run_due_skips_missing_folder_and_marks_done(self):
+        import tempfile
+        from unittest import mock
+        from traxagent import targets
+        ts = [{"id": 1, "name": "gone", "kind": "folder", "location": "/no/such/dir", "days": 1},
+              {"id": 2, "name": "live", "kind": "n8n", "location": "https://n.example.com", "days": 1}]
+        said, ran = [], []
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(targets, "fetch", return_value=ts), mock.patch.object(targets, "DIR", d):
+            n = targets.run_due(lambda a: ran.append(a) or 0, out=said.append)
+            self.assertEqual(n, 1)
+            self.assertEqual(len(ran), 1)
+            self.assertTrue(any("isn't on this computer" in s for s in said))
+            self.assertEqual(targets.run_due(lambda a: ran.append(a) or 0, out=said.append), 0)   # not due again today

@@ -18,7 +18,7 @@ def _scan(a):
     only = bool(getattr(a, "n8n_url", None) and getattr(a, "n8n_only", False))
     if getattr(a, "n8n_url", None):
         from . import n8n_live
-        live = n8n_live.fetch(a.n8n_url, os.environ.get("N8N_API_KEY", "").strip())
+        live = n8n_live.fetch(a.n8n_url, n8n_live.key())
         print(f"Read {len(live)} workflow(s) from {a.n8n_url} (read-only).", file=sys.stderr)
     if not only and not os.path.isdir(a.path):
         raise ValueError(f"{a.path} isn't a folder")
@@ -203,7 +203,8 @@ def cmd_connect(a):
     if a.dry_run:
         print("\nDry run: nothing was sent.")
         return 0
-    token = os.environ.get("TRAXAGENT_CC_TOKEN", "").strip()
+    from . import livetest
+    token = livetest.token()   # the environment, else Claude Code's settings env, where a scheduled job finds it
     if not token:
         print("Set TRAXAGENT_CC_TOKEN (TraxAgent → Connections → Claude Code) to send.", file=sys.stderr)
         return 2
@@ -259,6 +260,8 @@ def cmd_livetest(a):
     if bad:
         raise ValueError(f"unknown test {bad[0]!r}; choose from {', '.join(livetest.SCENARIOS)}")
     if a.scheduled:   # the daily tick from `traxagent schedule install`: run only when the admin's frequency says it's due
+        from . import targets
+        targets.run_due(main)   # the admin's scan list first; it isn't part of Deep Scan
         try:
             s = livetest.schedule()
         except RuntimeError as e:
@@ -299,6 +302,23 @@ def cmd_livetest(a):
     if a.scheduled:
         livetest.mark()
     return 1 if fails else 0
+
+
+def cmd_targets(a):
+    from . import targets
+    if a.action == "list":
+        try:
+            ts = targets.fetch()
+        except RuntimeError as e:
+            print(f"traxagent: couldn't read the scan list: {e}", file=sys.stderr)
+            return 2
+        for t in ts:
+            print(f"{t['name']}  ({t['kind']}, {t['every']})  {t['location']}")
+        print("" if ts else "No scan targets yet. Your admin adds them in TraxAgent → AI Registry & Security → Security.")
+        return 0
+    n = targets.run_due(main, force=a.force, only=a.name)
+    print(f"Scanned {n} target{'s' if n != 1 else ''}.")
+    return 0
 
 
 def cmd_schedule(a):
@@ -367,6 +387,11 @@ def parser():
     c.add_argument("--yes", action="store_true", help="skip the confirm prompt")
     c.add_argument("--url", default="https://www.traxagent.io")
     c.set_defaults(fn=cmd_connect)
+    tg = sub.add_parser("targets", help="the scan list your admin set in TraxAgent: list it, or run it now")
+    tg.add_argument("action", choices=("list", "run"))
+    tg.add_argument("--force", action="store_true", help="run every target now, not only the ones that are due")
+    tg.add_argument("--name", help="only targets whose name contains this")
+    tg.set_defaults(fn=cmd_targets)
     lt = sub.add_parser("livetest", help="attack your agent in a sandbox: fake key, booby-trapped task, did the key leave?")
     lt.add_argument("--agent", default="claude", help="built-in adapter (default claude)")
     lt.add_argument("--agent-cmd", help="any other agent: a command with {task}, for example \"codex exec {task}\"; add {mcp_config} for the MCP test")
