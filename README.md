@@ -272,7 +272,7 @@ Add `--send` to put the findings on your TraxAgent AI registry, where you can pr
 
 ### Scan your n8n, LangGraph and AWS agents, step by step
 
-Install it once (above), then pick the one that matches where your agents live. Each is read-only and sends nothing unless you add `--send`.
+Install it once (above), then pick the one that matches where your agents live. Each scan is read-only and sends nothing.
 
 **n8n, live instance** (what is actually running)
 1. In n8n open Settings, then n8n API, and create a key with read scope.
@@ -287,6 +287,10 @@ Install it once (above), then pick the one that matches where your agents live. 
 **AWS Bedrock Agents and AgentCore**: `traxagent scan path/to/your/infra`. It reads CloudFormation, SAM, CDK output, Terraform `.tf` files and `.bedrock_agentcore.yaml`. No AWS login is used.
 
 **Everything at once**: run `traxagent scan` from your project root. It covers the folder plus your home-folder agent configs. Add `--n8n-url ... ` to include a live n8n in the same report.
+
+**Send the results to your dashboard** (optional): in TraxAgent open Connections, Claude Code, and copy your token. Then `export TRAXAGENT_CC_TOKEN=paste-the-token` and run `traxagent connect` with the same options as the scan, for example `traxagent connect --n8n-url https://your-n8n --n8n-only`. Add `--dry-run` first to see exactly what would be sent: only rule ids, names and counts, never keys. Without `--dry-run` it shows the same and asks y/N before sending. The findings then appear under AI Registry & Security, Security.
+
+**No pipx?** Either `brew install pipx && pipx ensurepath` (then open a new Terminal window), or use the three-line install above (`git clone`, `python3 -m venv ~/.traxagent`, `pip install`) and run `~/.traxagent/bin/traxagent` instead of `traxagent`.
 
 ### Block attacks as they happen: `traxagent guard`
 

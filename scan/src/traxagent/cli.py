@@ -361,6 +361,8 @@ def parser():
     c = sub.add_parser("connect", help="send redacted findings to your TraxAgent AI registry (shows them first)")
     common(c)
     c.add_argument("--dry-run", action="store_true", help="print the payload and send nothing")
+    c.add_argument("--n8n-url", help="also read the workflows on a live n8n, read-only; the API key comes from N8N_API_KEY")
+    c.add_argument("--n8n-only", action="store_true", help="with --n8n-url: only that n8n, not this folder or home-folder configs")
     c.add_argument("--email")
     c.add_argument("--yes", action="store_true", help="skip the confirm prompt")
     c.add_argument("--url", default="https://www.traxagent.io")
