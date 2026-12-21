@@ -20,6 +20,15 @@ def as_json(findings, configs, home):
             "findings": [{**f.to_dict(), "file": _rel(f.file, home)} for f in ranked(findings)]}
 
 
+def _badge(s, g):
+    """A README badge for grades A to C; the image link carries only the score and grade."""
+    if g not in "ABC":
+        return ""
+    col = {"A": "brightgreen", "B": "green", "C": "yellow"}[g]
+    return (f"Badge for your README:  [![TraxAgent Scan](https://img.shields.io/badge/TraxAgent%20Scan-{s}%2F100%20%C2%B7%20{g}-{col})]"
+            "(https://www.traxagent.io/agent-security-scan)")
+
+
 def text(findings, configs, home, color=True, quiet=False, verbose=False):
     c = (lambda code, t: f"\033[{code}m{t}\033[0m") if color else (lambda code, t: t)
     s, g = score(findings)
@@ -30,6 +39,7 @@ def text(findings, configs, home, color=True, quiet=False, verbose=False):
            c("1", f"Score {s}/100 · Grade {g}") + "  " + "  ".join(f"{k} {v}" for k, v in counts.items() if v)]
     if not findings:
         out.append("No likely risks found by these rules. That isn't proof a setup is safe.")
+        out.append(_badge(s, g))
         return "\n".join(out)
     out.append("")
     out.append(c("1", "Top fixes"))
@@ -48,6 +58,8 @@ def text(findings, configs, home, color=True, quiet=False, verbose=False):
             out.append(f"  {c(COLORS.get(f.severity, '0'), f.severity.upper()):<8} {f.rule_id}  {f.message}  ({loc})" + (f"  {f.fingerprint}" if verbose and f.fingerprint else ""))
     out.append("")
     out.append("Flags likely risks only. Nothing was sent. `traxagent explain RULE_ID` shows why a rule matters.")
+    if _badge(s, g):
+        out.append(_badge(s, g))
     return "\n".join(out)
 
 
