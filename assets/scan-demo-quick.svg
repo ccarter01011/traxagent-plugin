@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 520" width="860" height="520" role="img" aria-label="The one-line quick scan in a terminal: 4 risky settings found, score 40 out of 100, grade F, with a link to explain each one">
+<style>
+.t{white-space:pre;font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#d8dcd6}
+.d{fill:#8b949e}.c{fill:#ff6b6b;font-weight:700}.h{fill:#f5a623;font-weight:700}.ok{fill:#3fb950}.w{fill:#fff;font-weight:700}.p{fill:#7aa2ff}
+.l{opacity:0;animation:in .35s ease-out forwards}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ring{stroke-dasharray:100;stroke-dashoffset:100;animation:ring 1.4s 2.6s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes ring{to{stroke-dashoffset:60}}
+.cur{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.l,.ring{animation:none;opacity:1;transform:none;stroke-dashoffset:60}}
+</style>
+<rect width="860" height="520" rx="12" fill="#0d1117"/>
+<rect width="860" height="36" rx="12" fill="#161b22"/><rect y="24" width="860" height="12" fill="#161b22"/>
+<circle cx="22" cy="18" r="6" fill="#ff5f57"/><circle cx="42" cy="18" r="6" fill="#febc2e"/><circle cx="62" cy="18" r="6" fill="#28c840"/>
+<text x="430" y="23" text-anchor="middle" class="t d" font-size="12">one-line quick scan · no account, nothing installed</text>
+<text x="24" y="66" class="t"><tspan class="ok">$</tspan> curl -fsSL https://www.traxagent.io/agent-scan.py | python3 -</text>
+<g class="l" style="animation-delay:1s">
+<text x="24" y="100" class="t">Checked 6 MCP server(s) and your Claude Code permissions: <tspan class="w">4 risky setting(s)</tspan>.</text>
+<text x="24" y="120" class="t d">Wrote traxagent_access_scan.json: names and rule ids only, no values.</text>
+</g>
+<g class="l" style="animation-delay:2.2s">
+<circle cx="45" cy="162" r="15.9" fill="none" stroke="#21262d" stroke-width="4"/>
+<circle cx="45" cy="162" r="15.9" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round" class="ring" transform="rotate(-90 45 162)"/>
+<text x="74" y="167" class="t">Score <tspan class="w">40 of 100</tspan> · Grade <tspan class="c">F</tspan>   <tspan class="d">(A is 90 and up)</tspan></text>
+</g>
+<g class="t">
+<text x="24" y="214" class="l" style="animation-delay:3.4s">  - <tspan class="c">TA-SEC-001</tspan>:  cursor-notes  env ANTHROPIC_API_KEY holds an Anthropic key  <tspan class="d">(~/.cursor/mcp.json)</tspan></text>
+<text x="24" y="238" class="l" style="animation-delay:3.9s">  - <tspan class="h">TA-PERM-002</tspan>: terminal  can run shell commands  <tspan class="d">(~/.gemini/settings.json)</tspan></text>
+<text x="24" y="262" class="l" style="animation-delay:4.4s">  - <tspan class="h">TA-PERM-005</tspan>: permissions.defaultMode is bypassPermissions  <tspan class="d">(~/.claude/settings.json)</tspan></text>
+<text x="24" y="286" class="l" style="animation-delay:4.9s">  - <tspan class="h">TA-SUP-001</tspan>:  npx installs some-mcp at whatever version is newest  <tspan class="d">(.mcp.json)</tspan></text>
+</g>
+<g class="t">
+<text x="24" y="338" class="l d" style="animation-delay:5.6s">Nothing was sent, and no account is needed for this scan.</text>
+<text x="24" y="362" class="l" style="animation-delay:6.1s">Want each one explained with its fix, ranked by risk?</text>
+<text x="24" y="386" class="l p" style="animation-delay:6.4s">Free account, just an email: https://www.traxagent.io/signup?src=scan</text>
+<text x="24" y="450" class="l d" style="animation-delay:7s">Want all 28 checks, live blocking and CI output? Install the full scan: traxagent scan</text>
+<text x="24" y="486" class="l" style="animation-delay:7.4s"><tspan class="ok">$</tspan> <tspan class="cur">▋</tspan></text>
+</g>
+</svg>
