@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Scan targets can be a GitHub repository (`your-team/your-repo`). The computer that runs the daily check copies the repo shallowly into `~/.traxagent/repos`, refreshes it each run and scans it. Private repos use a read-only token from `GITHUB_TOKEN` or `~/.traxagent/github.token`, or git's own sign-in. No token is stored in TraxAgent. Older versions skip these targets.
 - Scan targets: an admin keeps a list in TraxAgent (live n8n or a folder, how often, on/off). `traxagent schedule install` makes a daily check that pulls the list and scans what is due, sending findings like `traxagent connect`. `traxagent targets list|run [--force]`. Targets hold no keys; the n8n key is read from `N8N_API_KEY` or `~/.traxagent/n8n.key`.
 - `traxagent scan` reads exported n8n workflow JSON (TA-N8N-001 to 003) and AWS Bedrock Agents and AgentCore templates (TA-AWS-001 to 004, TA-SEC-007); the key checks also run on both. 38 checks, rule pack 2026.12.7. Reads CloudFormation, SAM, CDK output and Terraform `.tf` files; templates only, no AWS connection.
 - `traxagent scan --n8n-url https://your-n8n [--n8n-only]` reads the workflows on a live n8n instance, read-only (GET /api/v1/workflows, key from `N8N_API_KEY`, https required except localhost) and runs the same n8n checks on them.

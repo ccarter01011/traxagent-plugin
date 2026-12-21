@@ -255,6 +255,32 @@ class Targets(unittest.TestCase):
             self.assertTrue(targets.due(n, force=True, dir=d))
             self.assertTrue(targets.due(n, now=__import__("time").time() + 86400, dir=d))
 
+    def test_github_target(self):
+        import os
+        from unittest import mock
+        from traxagent import targets
+        for ok in ("acme/app", "github.com/acme/app", "https://github.com/acme/app.git", "https://www.github.com/acme/app/"):
+            self.assertEqual(targets.github_slug(ok), "acme/app")
+        for bad in ("", "acme", "https://evil.com/acme/app", "../x", "a/b/c", "acme/..", "-c core.x=y/app;rm"):
+            self.assertIsNone(targets.github_slug(bad))
+        t = {"id": 9, "name": "app", "kind": "github", "location": "https://github.com/acme/app", "days": 1}
+        self.assertEqual(targets.argv(t)[:2], ["connect", os.path.join(targets.REPOS, "acme__app")])
+        calls = []
+        def fake(cmd, **kw):
+            calls.append((cmd, kw["env"]))
+            return mock.Mock(returncode=0)
+        with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok123"}), mock.patch.object(targets, "REPOS", "/tmp/_trax_repos_test"):
+            self.assertIsNone(targets.sync(t, run=fake))
+        cmd, env = calls[0]
+        self.assertIn("clone", cmd)
+        self.assertNotIn("tok123", " ".join(cmd))        # the token never appears on the command line
+        self.assertEqual(env["GIT_CONFIG_COUNT"], "1")
+        self.assertIn("core.hooksPath=/dev/null", cmd)
+        self.assertIn("couldn't copy", targets.sync(t, run=lambda *a, **k: mock.Mock(returncode=128)))
+        def nogit(*a, **k):
+            raise FileNotFoundError
+        self.assertIn("git isn't installed", targets.sync(t, run=nogit))
+
     def test_run_due_skips_missing_folder_and_marks_done(self):
         import tempfile
         from unittest import mock
