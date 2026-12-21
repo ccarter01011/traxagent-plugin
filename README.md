@@ -199,6 +199,18 @@ TraxAgent is the product behind this plugin. Results can include its own message
 
 *A free security audit of your AI agents: 30 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
 
+> ### ▶ Try it now: one line, no account, nothing installed
+> ```bash
+> curl -fsSL https://www.traxagent.io/agent-scan.py | python3 -
+> ```
+> You get a **score out of 100 and a grade (A to F)**, then each risky setting by name. It runs on your computer and never prints a key.
+> ```text
+> Score 65 of 100 · Grade C
+>   - TA-PERM-002: reddit can run shell commands (~/Library/Application Support/Claude/claude_desktop_config.json)
+>   - TA-INJ-001: reddit reads outside content and can also write or run commands itself (MCP settings)
+> ```
+> Prefer to read the code first? Use [the install route](#two-ways-to-run-it).
+
 **Find the risky access in your AI agents before someone else does.** Developers' Claude Code, Cursor, Windsurf, Gemini CLI and MCP settings pile up fast: a key pasted into a config, a filesystem server pointed at `/`, a shell server added for one task, approvals switched off and never switched back. Each one is a way in: a leaked credential, a prompt-injected agent running commands, a poisoned package. TraxAgent Scan checks those settings on the developer's computer for these vulnerabilities, scores the exposure, and lists the fixes, most urgent first.
 
 <a href="assets/scan-demo-v2.svg"><img src="assets/scan-demo-v2.svg" width="760" alt="TraxAgent Scan in a terminal across 7 agents: tool poisoning, a key in plain text and a shell call in agent code; score 31/100, grade F, 5 fixes ranked by risk"></a>
@@ -231,7 +243,7 @@ Findings
 
 | | **Install it** (recommended) | **Quick look** |
 |---|---|---|
-| Checks | All 28, including your agents' code, plus `traxagent rules update` for new ones | A smaller core set (configs only) |
+| Checks | All 28, including your agents' code, plus `traxagent rules update` for new ones | A smaller core set (configs only), with the same score and grade |
 | Needs | Python 3.9+ and git, no admin rights | Python 3 only |
 | Trust | Open source you can read before running; it only changes when you update | Runs whatever traxagent.io serves at that moment |
 | Extras | `guard` (blocks risky agent actions live), `explain`, `--tools` (tool poisoning), `--ai` (attack paths from Claude, opt-in), JSON and SARIF output, CI exit codes, weekly rule updates, `connect` | `--send` to your TraxAgent registry; it finds your token in Claude Code's settings |
