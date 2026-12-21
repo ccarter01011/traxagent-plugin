@@ -14,7 +14,13 @@ FAIL = ("critical", "high", "medium", "low", "none")
 
 
 def _scan(a):
-    if not os.path.isdir(a.path):
+    live = []
+    only = bool(getattr(a, "n8n_url", None) and getattr(a, "n8n_only", False))
+    if getattr(a, "n8n_url", None):
+        from . import n8n_live
+        live = n8n_live.fetch(a.n8n_url, os.environ.get("N8N_API_KEY", "").strip())
+        print(f"Read {len(live)} workflow(s) from {a.n8n_url} (read-only).", file=sys.stderr)
+    if not only and not os.path.isdir(a.path):
         raise ValueError(f"{a.path} isn't a folder")
     rules = engine.load_rules(a.rules)
     if a.disable:
@@ -23,7 +29,7 @@ def _scan(a):
     if a.only:
         cats = {x.strip() for x in a.only.split(",")}
         rules = [r for r in rules if r.get("category") in cats]
-    configs = discover.discover(a.path, include_global=not a.no_global, include_project=not a.global_only)
+    configs = live if only else discover.discover(a.path, include_global=not a.no_global, include_project=not a.global_only) + live
     if getattr(a, "tools", False):
         from . import tools
         print("Starting each local MCP server to read its tool descriptions (--tools):", file=sys.stderr)
@@ -326,6 +332,8 @@ def parser():
     s.add_argument("--verbose", action="store_true")
     s.add_argument("--no-color", action="store_true")
     s.add_argument("--no-update", action="store_true", help="don't check for new rules (otherwise checked once a week)")
+    s.add_argument("--n8n-url", help="also scan the workflows on a live n8n, read-only; the API key comes from the N8N_API_KEY environment variable")
+    s.add_argument("--n8n-only", action="store_true", help="with --n8n-url: scan only that n8n, not this folder or your home-folder configs")
     s.add_argument("--tools", action="store_true", help="also start each local MCP server and check its tool descriptions for hidden instructions")
     s.add_argument("--deep", action="store_true", help="Deep Scan add-on: TraxAgent reviews the findings, secrets removed, for attack paths and fixes (needs TRAXAGENT_CC_TOKEN)")
     s.add_argument("--ai", action="store_true", help="send the findings, secrets removed, to Claude for attack paths and fixes (needs ANTHROPIC_API_KEY)")

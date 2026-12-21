@@ -181,3 +181,60 @@ class Terraform(unittest.TestCase):
 
     def test_unrelated_terraform_ignored(self):
         self.assertEqual(ids({"main.tf": 'resource "aws_s3_bucket" "b" {\n  bucket = "x"\n}\n'}), [])
+
+
+class LiveN8n(unittest.TestCase):
+    """--n8n-url against a small fake n8n on localhost."""
+
+    def serve(self, pages, status=200):
+        import http.server
+        import threading
+        seen = []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("X-N8N-API-KEY")))
+                if status != 200:
+                    self.send_response(status)
+                    self.end_headers()
+                    return
+                n = 1 if "cursor=p2" in self.path else 0
+                body = json.dumps({"data": pages[n], "nextCursor": "p2" if n == 0 and len(pages) > 1 else None}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_address[1]}", seen
+
+    def test_reads_pages_and_flags(self):
+        from traxagent import n8n_live
+        w1 = {"id": "1", "name": "Shell flow", "nodes": [{"name": "Run", "type": "n8n-nodes-base.executeCommand", "parameters": {}}]}
+        w2 = {"id": "2", "name": "Clean", "nodes": [{"name": "Set", "type": "n8n-nodes-base.set", "parameters": {}}]}
+        url, seen = self.serve([[w1], [w2]])
+        cfgs = n8n_live.fetch(url, "k123")
+        self.assertEqual(len(cfgs), 2)
+        self.assertEqual({k for _, k in seen}, {"k123"})
+        self.assertTrue(all(p.startswith("/api/v1/workflows") for p, _ in seen))
+        found = [f.rule_id for f in engine.run(cfgs, engine.load_rules(feed=False))]
+        self.assertEqual(found, ["TA-N8N-001"])
+
+    def test_bad_key(self):
+        from traxagent import n8n_live
+        url, _ = self.serve([[]], status=401)
+        with self.assertRaises(ValueError) as e:
+            n8n_live.fetch(url, "nope")
+        self.assertIn("refused the API key", str(e.exception))
+
+    def test_needs_key_and_https(self):
+        from traxagent import n8n_live
+        with self.assertRaises(ValueError):
+            n8n_live.fetch("https://n8n.example.com", "")
+        with self.assertRaises(ValueError):
+            n8n_live.fetch("http://n8n.example.com", "k")
