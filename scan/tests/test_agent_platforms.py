@@ -122,3 +122,62 @@ class Aws(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+TF_AGENT = 'resource "aws_bedrockagent_agent" "a" {\n  agent_name = "a"\n  foundation_model = "m"\n}\n'
+TF_ROLE_ALL = '''resource "aws_iam_role_policy" "p" {
+  name   = "p"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "*", Resource = "*" }]
+  })
+}
+'''
+TF_ROLE_NARROW = '''data "aws_iam_policy_document" "d" {
+  statement {
+    effect    = "Allow"
+    actions   = ["bedrock:InvokeModel"]
+    resources = ["arn:aws:bedrock:us-east-1::foundation-model/x"]
+  }
+}
+'''
+
+
+class Terraform(unittest.TestCase):
+    def test_no_guardrail(self):
+        self.assertIn("TA-AWS-002", ids({"main.tf": TF_AGENT}))
+
+    def test_guardrail_block(self):
+        tf = TF_AGENT.replace('foundation_model = "m"', 'foundation_model = "m"\n  guardrail_configuration {\n    guardrail_identifier = "g"\n  }')
+        self.assertNotIn("TA-AWS-002", ids({"main.tf": tf}))
+
+    def test_wildcard_policy_jsonencode(self):
+        self.assertIn("TA-AWS-001", ids({"main.tf": TF_AGENT + TF_ROLE_ALL}))
+
+    def test_wildcard_policy_document(self):
+        doc = TF_ROLE_NARROW.replace('["bedrock:InvokeModel"]', '["*"]').replace('["arn:aws:bedrock:us-east-1::foundation-model/x"]', '["*"]')
+        self.assertIn("TA-AWS-001", ids({"main.tf": TF_AGENT + doc}))
+
+    def test_narrow_policy(self):
+        self.assertNotIn("TA-AWS-001", ids({"main.tf": TF_AGENT + TF_ROLE_NARROW}))
+
+    def test_deny_wildcard_is_fine(self):
+        deny = TF_ROLE_ALL.replace('Effect = "Allow"', 'Effect = "Deny"')
+        self.assertNotIn("TA-AWS-001", ids({"main.tf": TF_AGENT + deny}))
+
+    def test_code_interpreter(self):
+        ag = 'resource "aws_bedrockagent_agent_action_group" "c" {\n  parent_action_group_signature = "AMAZON.CodeInterpreter"\n  action_group_state = "ENABLED"\n}\n'
+        self.assertIn("TA-AWS-003", ids({"main.tf": ag}))
+
+    def test_agentcore_open_jwt(self):
+        rt = 'resource "aws_bedrockagentcore_agent_runtime" "r" {\n  authorizer_configuration {\n    custom_jwt_authorizer {\n      discovery_url = "https://idp/x"\n    }\n  }\n}\n'
+        self.assertIn("TA-AWS-004", ids({"main.tf": rt}))
+        self.assertNotIn("TA-AWS-004", ids({"main.tf": rt.replace('discovery_url = "https://idp/x"', 'discovery_url = "u"\n      allowed_clients = ["app"]')}))
+
+    def test_env_secret(self):
+        rt = 'resource "aws_bedrockagentcore_agent_runtime" "r" {\n  environment_variables = {\n    DB_PASSWORD = "hunter2hunter2hunter2"\n    REGION = "us-east-1"\n  }\n}\n'
+        self.assertEqual(ids({"main.tf": rt}).count("TA-SEC-007"), 1)
+        self.assertNotIn("TA-SEC-007", ids({"main.tf": rt.replace('"hunter2hunter2hunter2"', "var.db_password")}))
+
+    def test_unrelated_terraform_ignored(self):
+        self.assertEqual(ids({"main.tf": 'resource "aws_s3_bucket" "b" {\n  bucket = "x"\n}\n'}), [])

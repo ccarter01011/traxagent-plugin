@@ -348,7 +348,7 @@ It looks for the vulnerabilities attackers use against AI agents: credential exp
 | TA-AWS-004 | high | AgentCore JWT authorizer with no allowed audience or client |
 | TA-SEC-007 | high | Secret written into an AWS agent template's environment |
 
-It reads `~/.claude.json`, `~/.claude/settings*.json`, Claude Desktop's config, `~/.cursor/mcp.json`, Windsurf's `~/.codeium/windsurf/mcp_config.json`, Gemini CLI's `~/.gemini/settings.json`, Continue's `~/.continue/config.json`, and in the scanned folder `.mcp.json`, `.claude/settings*.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp_config.json`, `.gemini/settings.json`, `.env*`, any JSON file with an `mcpServers` key, exported n8n workflow JSON, and AWS Bedrock Agents and AgentCore templates (CloudFormation, SAM, CDK output as JSON or YAML, and `.bedrock_agentcore.yaml`). The AWS checks read templates only: there is no AWS connection, and Terraform is not read yet.
+It reads `~/.claude.json`, `~/.claude/settings*.json`, Claude Desktop's config, `~/.cursor/mcp.json`, Windsurf's `~/.codeium/windsurf/mcp_config.json`, Gemini CLI's `~/.gemini/settings.json`, Continue's `~/.continue/config.json`, and in the scanned folder `.mcp.json`, `.claude/settings*.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp_config.json`, `.gemini/settings.json`, `.env*`, any JSON file with an `mcpServers` key, exported n8n workflow JSON, and AWS Bedrock Agents and AgentCore templates (CloudFormation, SAM, CDK output as JSON or YAML, Terraform `.tf` files, and `.bedrock_agentcore.yaml`). The AWS checks read templates only: there is no AWS connection.
 
 ### In CI
 

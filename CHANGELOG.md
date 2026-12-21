@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- `traxagent scan` reads exported n8n workflow JSON (TA-N8N-001 to 003) and AWS Bedrock Agents and AgentCore templates (TA-AWS-001 to 004, TA-SEC-007); the key checks also run on both. 38 checks, rule pack 2026.12.7. Templates only: no AWS connection, no Terraform yet.
+- `traxagent scan` reads exported n8n workflow JSON (TA-N8N-001 to 003) and AWS Bedrock Agents and AgentCore templates (TA-AWS-001 to 004, TA-SEC-007); the key checks also run on both. 38 checks, rule pack 2026.12.7. Reads CloudFormation, SAM, CDK output and Terraform `.tf` files; templates only, no AWS connection.
 
 ## 1.6.0 (2026-12-20)
 - Deep Scan add-on, $19 per developer a month: AI review of scan findings, live agent tests on a schedule, results in the AI registry.

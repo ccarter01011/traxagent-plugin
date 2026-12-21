@@ -351,9 +351,87 @@ def n8n_typed_auth_header(configs):
 
 
 # ---------- AWS agent templates: Bedrock Agents, AgentCore ----------
+def _tf_end(t, i):
+    """Index just past the brace that closes the one opened at t[i]; skips strings, comments and heredocs."""
+    depth, n = 0, len(t)
+    while i < n:
+        ch = t[i]
+        if ch == '"':
+            i += 1
+            while i < n and t[i] != '"':
+                i += 2 if t[i] == "\\" else 1
+        elif ch == "#" or t.startswith("//", i):
+            while i < n and t[i] != "\n":
+                i += 1
+        elif t.startswith("<<", i) and re.match(r"<<-?\s*([A-Za-z_][A-Za-z0-9_]*)", t[i:]):
+            tag = re.match(r"<<-?\s*([A-Za-z_][A-Za-z0-9_]*)", t[i:]).group(1)
+            m = re.compile(r"^\s*" + tag + r"\s*$", re.M).search(t, t.find("\n", i) + 1)
+            i = m.end() if m else n
+            continue
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def _tf_blocks(text):
+    """(kind, type, name, body) for each resource and data block in a Terraform file. A small reader, not a full HCL parser."""
+    for m in re.finditer(r'^[ \t]*(resource|data)[ \t]+"([^"]+)"[ \t]+"([^"]+)"[ \t]*\{', text, re.M):
+        yield m.group(1), m.group(2), m.group(3), text[m.end():_tf_end(text, m.end() - 1) - 1]
+
+
+def _tf_map(body, key):
+    """Literal string values of `key = { A = "x" ... }` in a Terraform body."""
+    m = re.search(r"\b" + key + r"\s*=\s*\{", body)
+    if not m:
+        return {}
+    inner = body[m.end():_tf_end(body, m.end() - 1) - 1]
+    return {k: v for k, v in re.findall(r'^\s*"?([A-Za-z_][A-Za-z0-9_\-]*)"?\s*=\s*"([^"\n]*)"', inner, re.M) if "${" not in v}
+
+
+def _tf_statements(body):
+    """Policy statements from a policy document block, a jsonencode() call or a heredoc: each brace group that names an action and a resource."""
+    out = []
+    for m in re.finditer(r"\{", body):
+        grp = body[m.start():_tf_end(body, m.start())]
+        act = re.search(r'"?\b(?:Action|actions)\b"?\s*[=:]\s*(\[[^\]]*\]|"[^"]*")', grp)
+        res = re.search(r'"?\b(?:Resource|resources)\b"?\s*[=:]\s*(\[[^\]]*\]|"[^"]*")', grp)
+        if act and res and "{" not in grp[1:]:
+            deny = re.search(r'"?\b(?:Effect|effect)\b"?\s*[=:]\s*"Deny"', grp)
+            out.append({"Effect": "Deny" if deny else "Allow", "Action": re.findall(r'"([^"]*)"', act.group(1)), "Resource": re.findall(r'"([^"]*)"', res.group(1))})
+    return out
+
+
+def _tf_resources(c):
+    """Terraform resources, shaped like the CloudFormation ones above so the same checks read both."""
+    for kind, typ, name, body in _tf_blocks(c.text):
+        if typ == "aws_bedrockagent_agent":
+            yield c, name, "AWS::Bedrock::Agent", {"GuardrailConfiguration": bool(re.search(r"\bguardrail_configuration\b", body))}
+        elif typ == "aws_bedrockagent_agent_action_group":
+            sig = re.search(r'parent_action_group_signature\s*=\s*"([^"]*)"', body)
+            st = re.search(r'action_group_state\s*=\s*"([^"]*)"', body)
+            yield c, name, "AWS::Bedrock::AgentActionGroup", {"ActionGroups": [{"ParentActionGroupSignature": sig.group(1) if sig else "", "ActionGroupState": st.group(1) if st else "ENABLED"}]}
+        elif typ == "aws_bedrockagentcore_agent_runtime":
+            jwt = re.search(r"\bcustom_jwt_authorizer\b", body)
+            props = {"EnvironmentVariables": _tf_map(body, "environment_variables")}
+            if jwt:
+                props["AuthorizerConfiguration"] = {"CustomJWTAuthorizer": {"AllowedAudience": ["x"] if "allowed_audience" in body else [], "AllowedClients": ["x"] if "allowed_clients" in body else []}}
+            yield c, name, "AWS::BedrockAgentCore::Runtime", props
+        elif typ == "aws_lambda_function":
+            yield c, name, "AWS::Lambda::Function", {"Environment": {"Variables": _tf_map(body, "variables")}}
+        elif typ in ("aws_iam_role", "aws_iam_policy", "aws_iam_role_policy", "aws_iam_policy_document"):
+            yield c, name, "AWS::IAM::Policy", {"PolicyDocument": {"Statement": _tf_statements(body)}}
+
+
 def _aws(configs):
     for c in configs:
-        if c.kind == "aws_agent":
+        if c.kind == "aws_agent" and c.path.endswith(".tf"):
+            yield from _tf_resources(c)
+        elif c.kind == "aws_agent":
             res = c.data.get("Resources")
             if isinstance(res, dict):
                 for name, r in res.items():
@@ -396,7 +474,7 @@ def aws_agent_no_guardrail(configs):
 
 def aws_code_interpreter(configs):
     for c, name, t, p in _aws(configs):
-        if t == "AWS::Bedrock::Agent":
+        if t in ("AWS::Bedrock::Agent", "AWS::Bedrock::AgentActionGroup"):
             for g in _as_list(p.get("ActionGroups")):
                 if isinstance(g, dict) and g.get("ParentActionGroupSignature") == "AMAZON.CodeInterpreter" and g.get("ActionGroupState") != "DISABLED":
                     yield {"config": c, "server": name, "needle": name}

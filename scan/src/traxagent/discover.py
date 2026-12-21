@@ -11,9 +11,9 @@ SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "bu
 SOURCE_EXT = (".py", ".ts", ".js", ".mjs", ".cjs", ".tsx")
 MAX_SOURCE = 3000   # shortcut: first 3000 source files per scan; raise if big monorepos report misses
 PROJECT_NAMES = {".mcp.json", "claude_desktop_config.json", "mcp.json", "mcp_config.json", ".bedrock_agentcore.yaml"}
-TEMPLATE_EXT = (".json", ".yaml", ".yml", ".template")   # n8n workflow exports and AWS agent templates live in these
+TEMPLATE_EXT = (".json", ".yaml", ".yml", ".template", ".tf")   # n8n workflow exports and AWS agent templates live in these
 N8N_MARK = ("n8n-nodes-base.", "@n8n/n8n-nodes-")
-AWS_MARK = ("AWS::Bedrock::", "AWS::BedrockAgentCore::")
+AWS_MARK = ("AWS::Bedrock::", "AWS::BedrockAgentCore::", "aws_bedrockagent")   # CloudFormation type names, and Terraform resource names
 INSTRUCTION_NAMES = {"SKILL.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", "copilot-instructions.md"}
 MAX_INSTRUCTIONS = 500   # shortcut: first 500 skill/instruction files from the home folder; raise if plugin-heavy setups report misses
 
@@ -126,6 +126,8 @@ def load(path, scope, root):
         return Config(path, "env", text, scope=scope)
     if _instruction(os.path.relpath(path, root), name) or _instruction(path, name):
         return Config(path, "instructions", text, scope=scope)
+    if name.endswith(".tf"):
+        return Config(path, "aws_agent" if any(m in text for m in AWS_MARK) else "other", text, scope=scope)
     if name.endswith((".yaml", ".yml", ".template")):
         data = _yaml(text)
         if isinstance(data, dict) and (name == ".bedrock_agentcore.yaml" or any(m in text for m in AWS_MARK)):
