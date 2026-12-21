@@ -340,7 +340,7 @@ It looks for the vulnerabilities attackers use against AI agents: credential exp
 | TA-CODE-004 | high | LangChain file tool without `root_dir` |
 | TA-CODE-005 | critical | Key written into agent code |
 | TA-N8N-001 | high | n8n Execute Command node (runs any shell command) |
-| TA-N8N-002 | high | n8n webhook with no authentication, in a workflow that can run code or drive an AI agent |
+| TA-N8N-002 | high | n8n webhook with no authentication, in a workflow that can run shell commands or drive an AI agent |
 | TA-N8N-003 | high | Auth header typed into an n8n node, so it is saved in every export |
 | TA-AWS-001 | high | Bedrock agent or AgentCore role that allows a wildcard action on all resources |
 | TA-AWS-002 | medium | Bedrock agent with no guardrail |

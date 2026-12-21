@@ -1,5 +1,5 @@
 id: TA-N8N-002
-title: Open webhook in a workflow that can run code or drive an AI agent
+title: Open webhook in a workflow that can run commands or drive an AI agent
 category: n8n
 severity: high
 weight: 15

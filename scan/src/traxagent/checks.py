@@ -315,12 +315,14 @@ def n8n_execute_command(configs):
             yield {"config": c, "server": name, "needle": name}
 
 
-N8N_SINKS = {"n8n-nodes-base.executeCommand": "run shell commands", "n8n-nodes-base.code": "run code", "n8n-nodes-base.ssh": "reach servers over SSH",
+# shortcut: the Code node is left out (it is usually plain data shaping, so flagging it buried real findings); add it back if a Code node that
+# calls child_process or eval is worth a check of its own
+N8N_SINKS = {"n8n-nodes-base.executeCommand": "run shell commands", "n8n-nodes-base.ssh": "reach servers over SSH",
              "@n8n/n8n-nodes-langchain.agent": "drive an AI agent"}
 
 
 def n8n_open_webhook(configs):
-    """A webhook with no authentication, in a workflow that can run commands or code, or drive an AI agent."""
+    """A webhook with no authentication, in a workflow that can run shell commands, use SSH, or drive an AI agent."""
     by_file = {}
     for c, n, t, name in _n8n_nodes(configs):
         by_file.setdefault(c.path, (c, [], set()))
