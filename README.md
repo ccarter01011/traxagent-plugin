@@ -209,6 +209,8 @@ TraxAgent is the product behind this plugin. Results can include its own message
 >   - TA-PERM-002: reddit can run shell commands (~/Library/Application Support/Claude/claude_desktop_config.json)
 >   - TA-INJ-001: reddit reads outside content and can also write or run commands itself (MCP settings)
 > ```
+> Scored C or better? The scan prints a **badge** to paste into your own README: [![TraxAgent Scan](https://img.shields.io/badge/TraxAgent%20Scan-85%2F100%20%C2%B7%20B-green)](https://www.traxagent.io/agent-security-scan)
+>
 > Prefer to read the code first? Use [the install route](#two-ways-to-run-it).
 
 <a href="assets/scan-demo-quick.svg"><img src="assets/scan-demo-quick.svg" width="760" alt="The one-line quick scan in a terminal: 4 risky settings, score 40 of 100, grade F, with a link to explain each one"></a>
