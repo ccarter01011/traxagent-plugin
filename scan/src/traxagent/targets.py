@@ -18,7 +18,7 @@ def fetch(url=None):
 
 
 def _targets(resp):
-    return [t for t in (resp.get("targets") or []) if isinstance(t, dict) and t.get("kind") in ("n8n", "folder") and t.get("location")]
+    return [t for t in (resp.get("targets") or []) if isinstance(t, dict) and t.get("kind") in ("n8n", "langgraph", "aws", "folder", "computer") and t.get("location")]
 
 
 def due(t, force=False, now=None, dir=None):
@@ -43,6 +43,8 @@ def argv(t):
     """The `traxagent connect` arguments that scan and send one target."""
     if t["kind"] == "n8n":
         return ["connect", "--n8n-url", t["location"], "--n8n-only", "--yes", "--source", t["name"]]
+    if t["kind"] == "computer":   # the agent settings in this computer's home folder (Claude Code, Cursor, MCP)
+        return ["connect", "--yes", "--source", t["name"]]
     return ["connect", os.path.expanduser(t["location"]), "--no-global", "--yes", "--source", t["name"]]
 
 
@@ -60,7 +62,7 @@ def run_due(run, force=False, only=None, out=print):
             continue
         if not due(t, force):
             continue
-        if t["kind"] == "folder" and not os.path.isdir(os.path.expanduser(t["location"])):
+        if t["kind"] not in ("n8n", "computer") and not os.path.isdir(os.path.expanduser(t["location"])):
             out(f"Skipped {t['name']}: {t['location']} isn't on this computer.")
             continue
         out(f"Scanning {t['name']}...")
