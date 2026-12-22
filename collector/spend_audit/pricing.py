@@ -30,6 +30,7 @@ PRICES = {
     "claude-mythos-5-1": (10.0, 12.5, 20.0, 0.25, 50.0),
     "claude-fable-5": (10.0, 12.5, 20.0, 1.0, 50.0),
     "claude-mythos-5": (10.0, 12.5, 20.0, 1.0, 50.0),
+    "claude-opus-5-6": (4.0, 5.0, 8.0, 0.20, 20.0),
     "claude-opus-5-5": (4.0, 5.0, 8.0, 0.20, 20.0),
     "claude-opus-5": (5.0, 6.25, 10.0, 0.50, 25.0),
     "claude-opus-4-8": (5.0, 6.25, 10.0, 0.50, 25.0),
@@ -38,6 +39,7 @@ PRICES = {
     "claude-opus-4-5": (5.0, 6.25, 10.0, 0.50, 25.0),
     "claude-opus-4-1": (15.0, 18.75, 30.0, 1.50, 75.0),
     "claude-opus-4": (15.0, 18.75, 30.0, 1.50, 75.0),
+    "claude-sonnet-5-6": (2.0, 2.5, 4.0, 0.10, 10.0),
     "claude-sonnet-5-5": (2.0, 2.5, 4.0, 0.10, 10.0),
     "claude-sonnet-5": (2.0, 2.5, 4.0, 0.20, 10.0),
     "claude-sonnet-4-6": (3.0, 3.75, 6.0, 0.30, 15.0),
@@ -54,10 +56,10 @@ DISPLAY = {
     "claude-fable-5-2": "Fable 5.2", "claude-mythos-5-2": "Mythos 5.2",
     "claude-fable-5-1": "Fable 5.1", "claude-mythos-5-1": "Mythos 5.1",
     "claude-fable-5": "Fable 5", "claude-mythos-5": "Mythos 5",
-    "claude-opus-5-5": "Opus 5.5", "claude-opus-5": "Opus 5", "claude-opus-4-8": "Opus 4.8",
+    "claude-opus-5-6": "Opus 5.6", "claude-opus-5-5": "Opus 5.5", "claude-opus-5": "Opus 5", "claude-opus-4-8": "Opus 4.8",
     "claude-opus-4-7": "Opus 4.7", "claude-opus-4-6": "Opus 4.6", "claude-opus-4-5": "Opus 4.5",
     "claude-opus-4-1": "Opus 4.1", "claude-opus-4": "Opus 4",
-    "claude-sonnet-5-5": "Sonnet 5.5", "claude-sonnet-5": "Sonnet 5", "claude-sonnet-4-6": "Sonnet 4.6",
+    "claude-sonnet-5-6": "Sonnet 5.6", "claude-sonnet-5-5": "Sonnet 5.5", "claude-sonnet-5": "Sonnet 5", "claude-sonnet-4-6": "Sonnet 4.6",
     "claude-sonnet-4-5": "Sonnet 4.5", "claude-sonnet-4": "Sonnet 4",
     "claude-haiku-5-5": "Haiku 5.5", "claude-haiku-4-5": "Haiku 4.5", "claude-3-5-haiku": "Haiku 3.5",
 }
@@ -77,8 +79,8 @@ SUCCESSOR = {
 
 # One tier down. Only a recommendation: it trades capability for cost and needs an eval.
 CHEAPER_TIER = {
-    "claude-fable-5-2": "claude-opus-5-5", "claude-fable-5-1": "claude-opus-5-5", "claude-opus-5-5": "claude-sonnet-5-5",
-    "claude-sonnet-5-5": "claude-haiku-5-5",
+    "claude-fable-5-2": "claude-opus-5-5", "claude-fable-5-1": "claude-opus-5-5", "claude-opus-5-5": "claude-sonnet-5-5", "claude-opus-5-6": "claude-sonnet-5-6",
+    "claude-sonnet-5-5": "claude-haiku-5-5", "claude-sonnet-5-6": "claude-haiku-5-5",
 }
 
 # Claude 4.7 and later use a tokenizer that yields ~30% more tokens for the same text.
