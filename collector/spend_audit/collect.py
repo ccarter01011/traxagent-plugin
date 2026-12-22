@@ -236,8 +236,19 @@ def collect(key, days=30, minute_hours=24, log=print, include_developers=True):
                        [("starting_at", _iso(start_d)), ("ending_at", _iso(end_d)), ("limit", "31"),
                         ("group_by[]", "description")], log=log)
 
+    tags = {}
+    if enterprise:
+        tag = os.environ.get("ANTHROPIC_COST_TAG", "cost_code")
+        try:                                    # beta and only for some organizations: skip when refused
+            found = A.cost_by_tag(c, start_d, end_d, tag, log=log)
+            if any(value for value, _ in found["rows"]):
+                tags = {"cost_by_tag": found}
+        except RuntimeError as e:
+            log(f"  cost by {tag} tag unavailable ({e})")
+
     return {
         **devs,
+        **tags,
         "workspaces": {} if enterprise else _workspaces(c, log),
         "meta": {"source": "enterprise_analytics_api" if enterprise else "analytics_api" if analytics else "admin_api", "fetched_at": _iso(now),
                  "starting_at": _iso(start_h), "ending_at": _iso(end_h)},

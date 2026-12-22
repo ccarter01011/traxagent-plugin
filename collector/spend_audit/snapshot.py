@@ -201,7 +201,7 @@ def cost_rows(snap):
 
 
 # ---------- merging ----------
-ANTHROPIC_FIELDS = ("api_keys", "api_key_meta", "workspaces", "users", "usage_by_account", "claude_code", "usage_hourly", "usage_minute", "cost_daily")
+ANTHROPIC_FIELDS = ("api_keys", "api_key_meta", "workspaces", "users", "usage_by_account", "claude_code", "usage_hourly", "usage_minute", "cost_daily", "cost_by_tag")
 
 
 def merge(*snaps):

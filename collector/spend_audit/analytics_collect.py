@@ -136,6 +136,17 @@ def cost_daily(c, start, end, log=None):
     return _buckets(rows, _cost_result)
 
 
+def cost_by_tag(c, start, end, tag, log=None):
+    """Spend per value of one chat/session/project tag, such as a cost code. Beta, eligible Claude Enterprise only.
+    "" is usage with no value. Amounts arrive in cents."""
+    totals = {}
+    for r in _rows(c, COST, [("group_by[]", f"tags.claude_apps[{tag}]")], start, end, log):
+        value = (((r.get("group") or {}).get("tags") or {}).get("claude_apps") or {}).get(tag) or ""
+        totals[value] = totals.get(value, 0.0) + float((r.get("cost") or {}).get("amount") or 0) / 100
+    return {"key": tag, "starting_at": _iso(start), "ending_at": _iso(end),
+            "rows": sorted(([v, round(usd, 2)] for v, usd in totals.items()), key=lambda x: -x[1])}
+
+
 def test(c):
     """One small read; raises RuntimeError like the legacy test does."""
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
