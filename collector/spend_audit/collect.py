@@ -167,7 +167,7 @@ def _workspaces(c, log):
     return workspaces
 
 
-def collect(key, days=30, minute_hours=24, log=print, include_developers=True):
+def collect(key, days=30, minute_hours=24, log=print, include_developers=True, cost_tag=None):
     c = Client(key)
     now = datetime.now(timezone.utc)
     end_h = now.replace(minute=0, second=0, microsecond=0)
@@ -238,7 +238,7 @@ def collect(key, days=30, minute_hours=24, log=print, include_developers=True):
 
     tags = {}
     if enterprise:
-        tag = os.environ.get("ANTHROPIC_COST_TAG", "cost_code")
+        tag = cost_tag or os.environ.get("ANTHROPIC_COST_TAG", "cost_code")
         try:                                    # beta and only for some organizations: skip when refused
             found = A.cost_by_tag(c, start_d, end_d, tag, log=log)
             if any(value for value, _ in found["rows"]):
