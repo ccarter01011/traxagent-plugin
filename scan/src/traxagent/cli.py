@@ -182,7 +182,7 @@ def _update_rules(url, timeout=20, quiet=False):
 def payload(findings, configs, email):
     """What `connect` sends: the shape TraxAgent's /cc/scan accepts. Rule ids, server names, ~ paths and messages; never values."""
     home = os.path.expanduser("~")
-    return {"email": email, "version": __version__, "servers": len({n for c in configs for n in c.servers}),
+    return {"email": email, "version": __version__, "rule_pack": RULE_PACK, "servers": len({n for c in configs for n in c.servers}),
             "server_names": sorted({n for c in configs for n in c.servers})[:100],
             "findings": [{k: v for k, v in {"rule": f.rule_id, "where": report._rel(f.file, home) + (f":{f.line}" if f.line else ""),
                                              "server": f.server, "detail": f.message}.items() if v} for f in findings][:200]}
