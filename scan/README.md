@@ -77,7 +77,7 @@ Teams on Deep Scan can run `traxagent schedule install` so each computer tests o
 
 - **No raw secrets.** A secret is never stored or printed. Findings carry the rule id, file, line, and a fingerprint: the first 12 hex characters of the SHA-256 of the whole value.
 - **Read only.** The scan never edits files, rotates keys or calls out with a key it finds.
-- **`connect` is the only way off the machine.** It prints the exact payload, asks before sending, and sends rule ids, server names, paths with your home folder as `~`, and the finding text. That text never contains values.
+- **`connect` is the only way off the machine.** It prints the exact payload, asks before sending, and sends rule ids, server names, paths with your home folder as `~`, and the finding text. That text never contains values. It also sends which config files list each server, so TraxAgent can show which AI tool can reach what.
 
 ## Rules are YAML
 

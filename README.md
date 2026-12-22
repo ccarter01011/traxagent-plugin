@@ -385,7 +385,7 @@ traxagent scan . --no-global --fail-on high                             # exit 1
 
 - **Runs offline.** The scan reads files and never edits them, rotates keys or calls out with a key it finds.
 - **No key values, ever.** Findings carry the rule id, file, line and a fingerprint (the first 12 hex characters of a SHA-256 of the whole value).
-- **You choose what leaves.** `traxagent connect --dry-run` prints the exact payload. `traxagent connect` asks before sending rule ids, server names, paths with your home folder as `~`, and the finding text.
+- **You choose what leaves.** `traxagent connect --dry-run` prints the exact payload. `traxagent connect` asks before sending rule ids, server names, paths with your home folder as `~`, and the finding text. It also sends which config files list each server, so TraxAgent can show which AI tool can reach what.
 
 ### In TraxAgent
 
