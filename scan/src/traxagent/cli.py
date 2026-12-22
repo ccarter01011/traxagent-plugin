@@ -184,6 +184,7 @@ def payload(findings, configs, email):
     home = os.path.expanduser("~")
     return {"email": email, "version": __version__, "rule_pack": RULE_PACK, "servers": len({n for c in configs for n in c.servers}),
             "server_names": sorted({n for c in configs for n in c.servers})[:100],
+            "server_agents": {n: sorted({report._rel(c.path, home) for c in configs if n in c.servers})[:10] for n in sorted({n for c in configs for n in c.servers})[:100]},
             "findings": [{k: v for k, v in {"rule": f.rule_id, "where": report._rel(f.file, home) + (f":{f.line}" if f.line else ""),
                                              "server": f.server, "detail": f.message}.items() if v} for f in findings][:200]}
 
