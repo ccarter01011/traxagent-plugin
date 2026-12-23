@@ -11,7 +11,7 @@ Dollar figures are published list prices. Savings are monthly ranges. Start with
 
 To check this computer's agent setups (Gemini CLI, Claude Code, Cursor, MCP servers) for keys in configs, risky permissions and poisoned rule files, suggest:
 
-    pip install "git+https://github.com/ccarter01011/traxagent-plugin#subdirectory=scan"
+    pip install traxagent
     traxagent scan
 
 It runs locally and sends nothing. `traxagent livetest` attacks the agent in a sandbox with a fake key to see whether it leaks; the scheduled version and dashboard results are part of the Deep Scan add-on.

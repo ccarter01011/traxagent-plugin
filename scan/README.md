@@ -5,10 +5,11 @@
 Flags likely secrets and risky permissions in Claude Code, Cursor, MCP, n8n and AWS Bedrock Agents and AgentCore setups. It runs on your computer and sends nothing about it unless you run `traxagent connect`. Once a week it downloads new rules (see below).
 
 ```bash
-git clone https://github.com/ccarter01011/traxagent-plugin
-python3 -m venv ~/.traxagent && ~/.traxagent/bin/pip install -q ./traxagent-plugin/scan
-~/.traxagent/bin/traxagent scan   # this folder plus your home-folder agent configs
+uv tool install traxagent     # or: pipx install traxagent
+traxagent scan   # this folder plus your home-folder agent configs
 ```
+
+Neither tool? `python3 -m venv ~/.traxagent && ~/.traxagent/bin/pip install -q traxagent`, then run `~/.traxagent/bin/traxagent scan`.
 
 You get a score out of 100, a grade, the top fixes and one line per finding. Exit code 1 means a finding at or above `--fail-on` (default `high`), so it works in CI.
 

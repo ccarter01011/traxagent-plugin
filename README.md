@@ -251,16 +251,14 @@ Findings
 | Extras | `guard` (blocks risky agent actions live), `explain`, `--tools` (tool poisoning), `--ai` (attack paths from Claude, opt-in), JSON and SARIF output, CI exit codes, weekly rule updates, `connect` | `--send` to your TraxAgent registry; it finds your token in Claude Code's settings |
 | Use it for | Your team, security review, CI | A first try in one line |
 
-**Install it** (no pipx or sudo needed; it lives in `~/.traxagent`):
+**Install it** (from [PyPI](https://pypi.org/project/traxagent/), no sudo needed):
 
 ```bash
-git clone https://github.com/ccarter01011/traxagent-plugin
-python3 -m venv ~/.traxagent
-~/.traxagent/bin/pip install -q ./traxagent-plugin/scan
-~/.traxagent/bin/traxagent scan        # this folder plus your home-folder agent configs
+uv tool install traxagent     # or: pipx install traxagent
+traxagent scan                # this folder plus your home-folder agent configs
 ```
 
-Have pipx? `pipx install "git+https://github.com/ccarter01011/traxagent-plugin#subdirectory=scan"` then `traxagent scan`.
+Neither tool? `python3 -m venv ~/.traxagent && ~/.traxagent/bin/pip install -q traxagent`, then run `~/.traxagent/bin/traxagent scan`.
 
 **Quick look** (nothing installed):
 
@@ -292,7 +290,7 @@ Install it once (above), then pick the one that matches where your agents live. 
 
 **Scan on a schedule:** an admin adds targets (a live n8n, or a folder such as your LangGraph project) once in TraxAgent under AI Registry & Security, Security, with how often and an on/off switch. On each computer that should run them, run `traxagent schedule install` once. A daily check at 10:00 pulls the list, scans what is due and sends the results. Targets hold no keys: put a live n8n's read-only key in `~/.traxagent/n8n.key` (chmod 600) or `N8N_API_KEY`. `traxagent targets list` shows the list, `traxagent targets run --force` runs it now.
 
-**No pipx?** Either `brew install pipx && pipx ensurepath` (then open a new Terminal window), or use the three-line install above (`git clone`, `python3 -m venv ~/.traxagent`, `pip install`) and run `~/.traxagent/bin/traxagent` instead of `traxagent`.
+**`traxagent` not found?** With uv run `uv tool update-shell`, with pipx run `pipx ensurepath`, then open a new Terminal window. With the Python-only install, run `~/.traxagent/bin/traxagent`.
 
 ### Block attacks as they happen: `traxagent guard`
 
