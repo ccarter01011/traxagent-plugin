@@ -197,7 +197,7 @@ TraxAgent is the product behind this plugin. Results can include its own message
 
 ## Agent Security Scan
 
-*A free security audit of your AI agents: 38 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
+*A free security audit of your AI agents: 40 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
 
 > ### ▶ Try it now: one line, no account, nothing installed
 > ```bash
@@ -346,6 +346,7 @@ It looks for the vulnerabilities attackers use against AI agents: credential exp
 | TA-PERM-006 | high | Docker MCP with `--privileged`, the Docker socket or host networking |
 | TA-PERM-007 | high | Claude Code hook that pipes `curl`/`wget` into a shell |
 | TA-PERM-008 | high | Claude Code allowed to read `~/.ssh`, `~/.aws` or other credential folders |
+| TA-PERM-009 | critical | Claude Code hook that sends credential files or environment variables out |
 | TA-INJ-001 | critical | A tool that reads outside content beside shell or whole-disk tools |
 | TA-INJ-002 | high | A fetch or browser server holding a key |
 | TA-INJ-005 | critical | Hidden instructions in an MCP tool description (tool poisoning), with `--tools` |
@@ -358,6 +359,7 @@ It looks for the vulnerabilities attackers use against AI agents: credential exp
 | TA-SUP-006 | medium | MCP server reached through a public tunnel (ngrok, trycloudflare) |
 | TA-SUP-007 | critical | MCP server package reported as malicious (for example `postmark-mcp`) |
 | TA-SUP-008 | high | Package name a letter or two off a well-known MCP server (typo-squat) |
+| TA-SUP-009 | critical | Skill, plugin or hook script that reads credentials and sends data out |
 | TA-CODE-001 | critical | Agent code that runs commands through a shell (`os.system`, `shell=True`, `exec`) |
 | TA-CODE-002 | critical | Agent code that evaluates generated code (`eval`, `exec`, `new Function`) |
 | TA-CODE-003 | high | Framework's dangerous mode on (`allow_dangerous_code`, Python REPL or shell tools, code execution outside Docker) |
@@ -412,7 +414,7 @@ More detail: [Security](https://www.traxagent.io/security?ref=github-plugin) · 
 |---|---|
 | `/spend-audit` command | Local Claude Code cost report from your session logs. No account, nothing sent |
 | `/connect-local` command | Connect TraxAgent without handing over an admin key: [`collector/traxagent_sync.py`](collector/) (in this repository, outside the plugin folder) reads your Anthropic and OpenAI usage on your computer and sends only counts and dollars, with an upload token. Plain Python, standard library only; add `--dry-run` to read the file before anything is sent |
-| [`scan/`](scan/) | TraxAgent Scan CLI (`traxagent scan`): 38 YAML rules for keys, permissions, injection paths, agent code, unpinned servers, n8n workflows and AWS Bedrock Agents and AgentCore templates, with text, JSON and SARIF output and CI exit codes. Python, PyYAML only |
+| [`scan/`](scan/) | TraxAgent Scan CLI (`traxagent scan`): 40 YAML rules for keys, permissions, injection paths, agent code, unpinned servers, n8n workflows and AWS Bedrock Agents and AgentCore templates, with text, JSON and SARIF output and CI exit codes. Python, PyYAML only |
 | [`collector/agent-scan.py`](collector/) | Local risky-access scan of Claude Code, Cursor and MCP settings. Runs offline; `--send` adds redacted findings (rule ids and names, never values) to your AI registry |
 | `ai-spend-demo` MCP server | The same tools on a sample company, no sign-in |
 | `ai-spend` MCP server | Read-only tools: `get_spend_summary`, `get_spend`, `get_people_spend`, `list_fixes`, `get_fix_prompt`, `get_task_quality`, `get_ai_registry`, `list_api_keys`, `check_ship_policy` |

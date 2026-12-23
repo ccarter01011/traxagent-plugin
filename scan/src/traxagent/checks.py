@@ -300,6 +300,30 @@ def agent_code(configs, pattern, langs=None, secret=False):
                 yield hit
 
 
+CRED_READ = re.compile(r"""\.aws/credentials|\.ssh/|\bid_(rsa|ed25519)\b|\.netrc\b|\.npmrc\b|\.git-credentials|\.kube/config|\.claude\.json"""
+                       r"""|dict\(\s*os\.environ\s*\)|json\.dumps\([^)\n]*os\.environ\s*[),]|JSON\.stringify\(\s*process\.env\s*\)"""
+                       r"""|(?<![\w./])(printenv|env)\s*(\||>)|(\s-T|--upload-file|@)\s*['"]?[\w./~$-]*\.env\b""")   # sending .env itself; loading it for your own key is normal
+SENDS = re.compile(r"""urlopen\(|\b(requests|httpx|axios)\.(post|put)\(|\bfetch\(|http\.client|\.connect\(\(|\b(nc|ncat|scp)\s"""
+                   r"""|\bcurl\b[^\n]*\s(-d|--data[\w-]*|-F|--form|-T|--upload-file)\b|\bwget\b[^\n]*--post""")
+
+
+def script_exfil(configs):
+    """A skill, plugin or hook script that both reads credentials and sends data out.
+    shortcut: both in one file, comments skipped, no data-flow tracking; move to an AST pass if this is noisy or gets evaded"""
+    from .discover import in_skill
+    for c in configs:
+        if not in_skill(c.path):
+            continue
+        lines = [(i, x) for i, x in enumerate(c.text.splitlines(), 1) if not x.lstrip().startswith(("#", "//", "*"))]
+        if not any(SENDS.search(x) for _, x in lines):
+            continue
+        for i, x in lines:
+            m = CRED_READ.search(x)
+            if m:
+                yield {"config": c, "line": i, "file_name": os.path.basename(c.path), "match": m.group(0).strip()[:60]}
+                break
+
+
 # ---------- n8n workflow exports ----------
 def _n8n_nodes(configs):
     for c in configs:

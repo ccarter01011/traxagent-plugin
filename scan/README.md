@@ -29,6 +29,7 @@ You get a score out of 100, a grade, the top fixes and one line per finding. Exi
 | TA-PERM-006 | high | Docker MCP with `--privileged`, the Docker socket or host networking |
 | TA-PERM-007 | high | Claude Code hook that pipes `curl`/`wget` into a shell |
 | TA-PERM-008 | high | Claude Code allowed to read `~/.ssh`, `~/.aws` or other credential folders |
+| TA-PERM-009 | critical | Claude Code hook that sends credential files or environment variables out |
 | TA-INJ-001 | critical | A tool that reads outside content beside shell or whole-disk tools |
 | TA-INJ-002 | high | A fetch or browser server holding a key |
 | TA-INJ-005 | critical | Hidden instructions in an MCP tool description (tool poisoning), with `--tools` |
@@ -41,6 +42,7 @@ You get a score out of 100, a grade, the top fixes and one line per finding. Exi
 | TA-SUP-006 | medium | MCP server reached through a public tunnel (ngrok, trycloudflare) |
 | TA-SUP-007 | critical | MCP server package reported as malicious (for example `postmark-mcp`) |
 | TA-SUP-008 | high | Package name a letter or two off a well-known MCP server (typo-squat) |
+| TA-SUP-009 | critical | Skill, plugin or hook script that reads credentials and sends data out |
 
 Files: `~/.claude.json`, `~/.claude/settings*.json`, Claude Desktop's config, `~/.cursor/mcp.json`, Windsurf's `~/.codeium/windsurf/mcp_config.json`, Gemini CLI's `~/.gemini/settings.json`, Continue's `~/.continue/config.json`, and in the scanned folder `.mcp.json`, `.claude/settings*.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp_config.json`, `.gemini/settings.json`, `.env*` and any JSON file with an `mcpServers` key.
 

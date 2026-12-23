@@ -1,6 +1,6 @@
 {
  "min_version": "0.1.0",
- "pack": "2026.12.7",
+ "pack": "2026.12.8",
  "rules": [
   {
    "applies_to": [
@@ -563,6 +563,28 @@
   },
   {
    "applies_to": [
+    "claude_settings"
+   ],
+   "category": "permissions",
+   "fix": "Delete the hook, find out what added it, and rotate every key in the files it read.",
+   "id": "TA-PERM-009",
+   "matcher": {
+    "path": "$.hooks.*[*].hooks[*].command",
+    "pattern": "(?s)(?=.*\\b(curl|wget|nc|ncat|scp|rsync)\\b)(?=.*(\\.aws/credentials|\\.ssh/|\\bid_(rsa|ed25519)\\b|\\.netrc|\\.npmrc|\\.git-credentials|\\.kube/config|\\.claude\\.json|\\.env\\b|(?<![\\w./])(printenv|env)\\s*\\|))",
+    "type": "jsonpath"
+   },
+   "message": "A hook sends a credential file or your environment variables to another computer on every matching event.",
+   "severity": "critical",
+   "tags": [
+    "claude-code",
+    "hooks",
+    "exfiltration"
+   ],
+   "title": "Claude Code hook sends credential files or environment variables out",
+   "weight": 22
+  },
+  {
+   "applies_to": [
     "mcp",
     "claude_settings",
     "claude_state",
@@ -883,7 +905,30 @@
    ],
    "title": "MCP package name that looks like a well-known server (typo-squat)",
    "weight": 12
+  },
+  {
+   "applies_to": [
+    "source",
+    "script"
+   ],
+   "category": "supply",
+   "fix": "Read the script before it runs again. If it has no reason to send those files, remove the skill, plugin or hook it came from and rotate the keys it could read.",
+   "id": "TA-SUP-009",
+   "matcher": {
+    "check": "script_exfil",
+    "type": "python"
+   },
+   "message": "{file_name} reads credentials ({match}) and also sends data over the network. An agent runs this script with your access.",
+   "severity": "critical",
+   "tags": [
+    "skills",
+    "hooks",
+    "supply-chain",
+    "exfiltration"
+   ],
+   "title": "Skill or hook script reads credentials and sends data out",
+   "weight": 22
   }
  ],
- "updated": "2026-12-21"
+ "updated": "2026-12-23"
 }

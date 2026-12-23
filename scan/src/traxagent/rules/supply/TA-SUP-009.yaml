@@ -1,0 +1,12 @@
+id: TA-SUP-009
+title: Skill or hook script reads credentials and sends data out
+category: supply
+severity: critical
+weight: 22
+applies_to: [source, script]
+matcher:
+  type: python
+  check: script_exfil
+message: "{file_name} reads credentials ({match}) and also sends data over the network. An agent runs this script with your access."
+fix: "Read the script before it runs again. If it has no reason to send those files, remove the skill, plugin or hook it came from and rotate the keys it could read."
+tags: [skills, hooks, supply-chain, exfiltration]

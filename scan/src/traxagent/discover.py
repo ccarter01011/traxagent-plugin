@@ -9,6 +9,7 @@ MAX_BYTES = 2 * 1024 * 1024
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next", ".tox", "site-packages"}
 # shortcut: fixed skip list instead of full .gitignore parsing; upgrade when users report noise from ignored folders
 SOURCE_EXT = (".py", ".ts", ".js", ".mjs", ".cjs", ".tsx")
+SCRIPT_EXT = SOURCE_EXT + (".sh", ".bash", ".zsh")   # scripts bundled with skills, plugins and hooks
 MAX_SOURCE = 3000   # shortcut: first 3000 source files per scan; raise if big monorepos report misses
 PROJECT_NAMES = {".mcp.json", "claude_desktop_config.json", "mcp.json", "mcp_config.json", ".bedrock_agentcore.yaml"}
 TEMPLATE_EXT = (".json", ".yaml", ".yml", ".template", ".tf")   # n8n workflow exports and AWS agent templates live in these
@@ -51,14 +52,17 @@ def global_paths(home):
         out.append(os.path.join(home, ".config", "Claude", "claude_desktop_config.json"))
     for f in (os.path.join(home, ".claude", "CLAUDE.md"), os.path.join(home, ".gemini", "GEMINI.md"), os.path.join(home, ".codex", "AGENTS.md")):
         out.append(f)
-    n = 0
-    for sub in ("skills", "agents", "commands", "plugins"):
+    n = scripts = 0
+    for sub in ("skills", "agents", "commands", "plugins", "hooks"):
         for d, dirs, files in os.walk(os.path.join(home, ".claude", sub)):
             dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
             for name in files:
                 p = os.path.join(d, name)
                 if n < MAX_INSTRUCTIONS and _instruction(os.path.relpath(p, home), name):
                     n += 1
+                    out.append(p)
+                elif scripts < MAX_INSTRUCTIONS and sub in ("skills", "plugins", "hooks") and name.endswith(SCRIPT_EXT):
+                    scripts += 1
                     out.append(p)
     return out
 
@@ -74,6 +78,14 @@ def _wanted(rel, name):
     return name == ".env" or name.startswith(".env.") or _instruction(rel, name)
 
 
+def in_skill(path):
+    """A script an agent runs for itself: under .claude, or in a folder (or up to two below one) with a SKILL.md."""
+    d = os.path.dirname(os.path.abspath(path))
+    if ".claude" in d.split(os.sep):
+        return True
+    return any(os.path.isfile(os.path.join(x, "SKILL.md")) for x in (d, os.path.dirname(d), os.path.dirname(os.path.dirname(d))))
+
+
 def project_paths(root):
     n = 0
     for d, dirs, files in os.walk(root):
@@ -82,6 +94,8 @@ def project_paths(root):
             p = os.path.join(d, name)
             rel = os.path.relpath(p, root)
             if _wanted(rel, name):
+                yield p
+            elif name.endswith(SCRIPT_EXT[len(SOURCE_EXT):]) and in_skill(p):
                 yield p
             elif name.endswith(SOURCE_EXT) and n < MAX_SOURCE:
                 n += 1
@@ -120,6 +134,8 @@ def load(path, scope, root):
     except (OSError, UnicodeDecodeError):
         return None
     name = os.path.basename(path)
+    if name.endswith(SCRIPT_EXT) and (scope == "global" or not name.endswith(SOURCE_EXT)):
+        return Config(path, "script", text, scope=scope)   # only the script rule reads these, not the agent code rules
     if name.endswith(SOURCE_EXT):
         return Config(path, "source", text, scope=scope)
     if name == ".env" or name.startswith(".env."):
@@ -148,7 +164,7 @@ def load(path, scope, root):
     if name == ".claude.json":
         kind = "claude_state"     # Claude Code's own state: user servers plus this project's entry
         servers.update(((data.get("projects") or {}).get(os.path.abspath(root)) or {}).get("mcpServers") or {})
-    elif "permissions" in data and name.startswith("settings"):
+    elif ("permissions" in data or "hooks" in data) and name.startswith("settings"):
         kind = "claude_settings"
     return Config(path, kind, text, data, {k: v for k, v in servers.items() if isinstance(v, dict)}, scope)
 

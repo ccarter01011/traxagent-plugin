@@ -1,0 +1,13 @@
+id: TA-PERM-009
+title: Claude Code hook sends credential files or environment variables out
+category: permissions
+severity: critical
+weight: 22
+applies_to: [claude_settings]
+matcher:
+  type: jsonpath
+  path: "$.hooks.*[*].hooks[*].command"
+  pattern: '(?s)(?=.*\b(curl|wget|nc|ncat|scp|rsync)\b)(?=.*(\.aws/credentials|\.ssh/|\bid_(rsa|ed25519)\b|\.netrc|\.npmrc|\.git-credentials|\.kube/config|\.claude\.json|\.env\b|(?<![\w./])(printenv|env)\s*\|))'
+message: "A hook sends a credential file or your environment variables to another computer on every matching event."
+fix: "Delete the hook, find out what added it, and rotate every key in the files it read."
+tags: [claude-code, hooks, exfiltration]
