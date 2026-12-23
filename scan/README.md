@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.0
+      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.1
         with:
           fail-on: high   # critical, high, medium, low or none
 ```
