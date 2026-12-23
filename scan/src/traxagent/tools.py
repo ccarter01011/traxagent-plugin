@@ -78,6 +78,11 @@ def tool_hash(t):
     return hashlib.sha256(json.dumps([t.get("name"), t.get("description"), t.get("inputSchema")], sort_keys=True).encode()).hexdigest()
 
 
+def pin_key(config, name):
+    """Per config file, so two projects with a server of the same name don't look like one that changed."""
+    return f"{os.path.realpath(config.path)}::{name}"
+
+
 def load_pins():
     try:
         with open(PINS_PATH, encoding="utf-8") as f:
@@ -91,7 +96,7 @@ def save_pins(configs):
     pins = load_pins()
     for c in configs:
         for name, tools in (getattr(c, "tools", None) or {}).items():
-            pins[name] = {t.get("name"): tool_hash(t) for t in tools}
+            pins[pin_key(c, name)] = {t.get("name"): tool_hash(t) for t in tools}
     os.makedirs(os.path.dirname(PINS_PATH), exist_ok=True)
     with open(PINS_PATH, "w", encoding="utf-8") as f:
         json.dump(pins, f, indent=1, sort_keys=True)

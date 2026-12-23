@@ -209,11 +209,12 @@ def tool_poisoning(configs):
 
 def tool_changed(configs):
     """A tool whose name, description or inputs changed since the last `scan --tools` (a 'rug pull')."""
-    from .tools import load_pins, tool_hash
+    from .tools import load_pins, pin_key, tool_hash
     pins = load_pins()
     for c in configs:
         for name, tools in (getattr(c, "tools", None) or {}).items():
-            old = pins.get(name)
+            # pins saved by name alone (older versions) still count for home-folder configs
+            old = pins.get(pin_key(c, name)) or (c.scope == "global" and pins.get(name))
             if not old:
                 continue
             for t in tools:
