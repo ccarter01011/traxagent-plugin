@@ -39,6 +39,7 @@ PLAIN = "import os\nos.system(cmd)\nx = eval(s)\n"   # no agent framework: not t
 def scan(files):
     with tempfile.TemporaryDirectory() as d:
         for name, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
             with open(os.path.join(d, name), "w") as f:
                 f.write(text)
         configs = discover.discover(d, include_global=False)
@@ -70,6 +71,19 @@ class CodeRules(unittest.TestCase):
             with open(os.path.join(d, "a.py"), "w") as f:
                 f.write(f'key = "{KEY}"\n')
             self.assertEqual(engine.run(discover.discover(d, include_global=False), rules), [])
+
+
+
+class FalseAlarms(unittest.TestCase):
+    def test_test_files_and_example_text_are_quiet_but_keys_are_not(self):
+        example = 'from anthropic import Anthropic\nDEMO = "subprocess.run(cmd, shell=True)"\nPAGE = """\nos.system(cmd)\n"""\n'
+        js = 'import OpenAI from "openai";\nconst why = "runs eval(x) on input";\n'
+        self.assertEqual(scan({"demo.py": example, "page.ts": js, "tests/test_a.py": BAD_TEST, "a.spec.ts": BAD_JS}), [])
+        ids = [x.rule_id for x in scan({"tests/test_k.py": f'from anthropic import Anthropic\nc = Anthropic(api_key="{KEY}")\n'})]
+        self.assertEqual(ids, ["TA-CODE-005"])
+
+
+BAD_TEST = "from anthropic import Anthropic\nimport os\nos.system(cmd)\n"
 
 
 if __name__ == "__main__":

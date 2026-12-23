@@ -1,6 +1,8 @@
 """Python matchers for checks that need structure or several files. Each yields dicts with config, server, needle/line, and message fields."""
 
 import os
+import tokenize
+import io
 import re
 import shlex
 
@@ -278,6 +280,30 @@ AGENT = re.compile(r"langgraph|langchain|crewai|autogen|smolagents|pydantic_ai|l
 PLACEHOLDER = re.compile(r"fake|example|dummy|sample|placeholder|xxxx|your", re.I)
 
 
+def _string_spans(c):
+    """(line, start column, end line, end column) of each Python string, so example code in text isn't read as code."""
+    try:
+        return [(t.start[0], t.start[1], t.end[0], t.end[1])
+                for t in tokenize.generate_tokens(io.StringIO(c.text).readline) if t.type == tokenize.STRING]
+    except (tokenize.TokenError, SyntaxError):
+        return []
+
+
+def _quoted(line, col):
+    """True when col falls inside a quoted string that opened on this line (JavaScript and TypeScript)."""
+    quote, i = "", 0
+    while i < col:
+        ch = line[i]
+        if ch == "\\":
+            i += 1
+        elif quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"`":
+            quote = ch
+        i += 1
+    return bool(quote)
+
+
 def agent_code(configs, pattern, langs=None, secret=False):
     """Risky lines in agent code: only files that import an agent framework or model SDK, comments skipped.
     shortcut: one line at a time, no data-flow tracking; move to an AST pass if multi-line calls are missed"""
@@ -285,12 +311,17 @@ def agent_code(configs, pattern, langs=None, secret=False):
     for c in configs:
         if langs and not c.path.endswith(tuple(langs)):
             continue
-        if not AGENT.search(c.text):
+        if not AGENT.search(c.text) or (c.test and not secret):
             continue
+        python = c.path.endswith(".py")
+        spans = _string_spans(c) if python and not secret else []
         for i, line in enumerate(c.text.splitlines(), 1):
             if line.lstrip().startswith(("#", "//", "*")):
                 continue
             m = pat.search(line)
+            if m and not secret:   # a key is a leak wherever it sits; code is only code outside a string
+                if any((a, b) <= (i, m.start()) < (x, y) for a, b, x, y in spans) if python else _quoted(line, m.start()):
+                    continue
             if m:
                 hit = {"config": c, "line": i, "file_name": os.path.basename(c.path), "match": m.group(0).strip()[:60]}
                 if secret and PLACEHOLDER.search(m.group(0)):

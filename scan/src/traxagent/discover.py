@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 
@@ -16,6 +17,7 @@ TEMPLATE_EXT = (".json", ".yaml", ".yml", ".template", ".tf")   # n8n workflow e
 N8N_MARK = ("n8n-nodes-base.", "@n8n/n8n-nodes-")
 AWS_MARK = ("AWS::Bedrock::", "AWS::BedrockAgentCore::", "aws_bedrockagent")   # CloudFormation type names, and Terraform resource names
 INSTRUCTION_NAMES = {"SKILL.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", "copilot-instructions.md"}
+TEST_PATH = re.compile(r"(^|/)(tests|__tests__)/|(^|/)(test_[^/]*\.py|[^/]*_test\.py|conftest\.py|[^/]*\.(test|spec)\.[cm]?[jt]sx?)$")
 MAX_INSTRUCTIONS = 500   # shortcut: first 500 skill/instruction files from the home folder; raise if plugin-heavy setups report misses
 
 
@@ -38,6 +40,7 @@ class Config:
     servers: dict = field(default_factory=dict)
     scope: str = "project"    # project | global
     tools: dict = field(default_factory=dict)  # server -> tool list, filled only by `scan --tools`
+    test: bool = False         # a test file: its risky lines are fixtures, but a key in it is still a leak
 
 
 def global_paths(home):
@@ -137,7 +140,8 @@ def load(path, scope, root):
     if name.endswith(SCRIPT_EXT) and (scope == "global" or not name.endswith(SOURCE_EXT)):
         return Config(path, "script", text, scope=scope)   # only the script rule reads these, not the agent code rules
     if name.endswith(SOURCE_EXT):
-        return Config(path, "source", text, scope=scope)
+        rel = os.path.relpath(path, root).replace(os.sep, "/")   # relative, so a project kept under a "tests" folder is still read
+        return Config(path, "source", text, scope=scope, test=bool(TEST_PATH.search(rel)))
     if name == ".env" or name.startswith(".env."):
         return Config(path, "env", text, scope=scope)
     if _instruction(os.path.relpath(path, root), name) or _instruction(path, name):
