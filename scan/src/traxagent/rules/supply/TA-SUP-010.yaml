@@ -1,0 +1,12 @@
+id: TA-SUP-010
+title: VS Code task runs as soon as the folder is opened
+category: supply
+severity: medium
+weight: 8
+applies_to: [vscode_tasks]
+matcher:
+  type: regex
+  pattern: "\"runOn\"\\s*:\\s*\"folderOpen\""
+message: "A task in this file starts when the folder is opened. Worms have used this to run again in every repository they reach."
+fix: "Read the task's command. If you did not add it, delete it and check the files it runs. Otherwise remove runOn and start the task yourself."
+tags: [vscode, supply-chain, persistence]

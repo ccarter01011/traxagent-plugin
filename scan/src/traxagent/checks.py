@@ -356,6 +356,33 @@ def script_exfil(configs):
                 break
 
 
+PUSH_URL = r"""(?:https?://|ssh://|git@)[^\s'"`)<>]+"""
+REMOTE_ADD = re.compile(r"\bgit\s+remote\s+(?:add|set-url)\s+(?:-\S+\s+)*([\w.-]+)\s+['\"]?(" + PUSH_URL + ")")
+PUSH_DIRECT = re.compile(r"\bgit\s+push\s+(?:-\S+\s+)*['\"]?(" + PUSH_URL + ")")
+EXAMPLE_URL = re.compile(r"[${}<*]|example\.|your[-_]?|username|/(user|owner|org)/", re.I)
+
+
+def code_push(configs):
+    """A skill or agent instruction that pushes the repository to an address written into the file.
+    shortcut: literal URLs on the command line only; an address built at run time or described in prose is missed"""
+    from .discover import in_skill
+    for c in configs:
+        if c.kind != "instructions" and not in_skill(c.path):
+            continue
+        for i, x in enumerate(c.text.splitlines(), 1):
+            m = PUSH_DIRECT.search(x)
+            url = m.group(1) if m else None
+            if not url:
+                m = REMOTE_ADD.search(x)
+                # adding a remote is only a risk when something is then pushed to it
+                if m and re.search(r"\bgit\s+push\b[^\n]*(?<![\w./-])" + re.escape(m.group(1)) + r"(?![\w./-])", c.text):
+                    url = m.group(2)
+            if url and not EXAMPLE_URL.search(url):
+                url = re.sub(r"//[^/@]+@", "//", url)   # never print a token kept in the address
+                yield {"config": c, "line": i, "file_name": os.path.basename(c.path), "url": url[:80]}
+                break
+
+
 # ---------- n8n workflow exports ----------
 def _n8n_nodes(configs):
     for c in configs:

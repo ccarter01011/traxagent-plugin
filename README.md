@@ -197,7 +197,7 @@ TraxAgent is the product behind this plugin. Results can include its own message
 
 ## Agent Security Scan
 
-*A free security audit of your AI agents: 40 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
+*A free security audit of your AI agents: 42 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
 
 > ### ▶ Try it now: one line, no account, nothing installed
 > ```bash
@@ -358,6 +358,8 @@ It looks for the vulnerabilities attackers use against AI agents: credential exp
 | TA-SUP-007 | critical | MCP server package reported as malicious (for example `postmark-mcp`) |
 | TA-SUP-008 | high | Package name a letter or two off a well-known MCP server (typo-squat) |
 | TA-SUP-009 | critical | Skill, plugin or hook script that reads credentials and sends data out |
+| TA-SUP-010 | medium | VS Code task that runs when a folder is opened |
+| TA-SUP-011 | high | Skill or agent instruction that pushes your code to a fixed address |
 | TA-CODE-001 | critical | Agent code that runs commands through a shell (`os.system`, `shell=True`, `exec`) |
 | TA-CODE-002 | critical | Agent code that evaluates generated code (`eval`, `exec`, `new Function`) |
 | TA-CODE-003 | high | Framework's dangerous mode on (`allow_dangerous_code`, Python REPL or shell tools, code execution outside Docker) |

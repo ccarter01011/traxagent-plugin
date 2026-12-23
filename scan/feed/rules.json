@@ -1,6 +1,6 @@
 {
  "min_version": "0.1.0",
- "pack": "2026.12.8",
+ "pack": "2026.12.9",
  "rules": [
   {
    "applies_to": [
@@ -928,6 +928,50 @@
    ],
    "title": "Skill or hook script reads credentials and sends data out",
    "weight": 22
+  },
+  {
+   "applies_to": [
+    "vscode_tasks"
+   ],
+   "category": "supply",
+   "fix": "Read the task's command. If you did not add it, delete it and check the files it runs. Otherwise remove runOn and start the task yourself.",
+   "id": "TA-SUP-010",
+   "matcher": {
+    "pattern": "\"runOn\"\\s*:\\s*\"folderOpen\"",
+    "type": "regex"
+   },
+   "message": "A task in this file starts when the folder is opened. Worms have used this to run again in every repository they reach.",
+   "severity": "medium",
+   "tags": [
+    "vscode",
+    "supply-chain",
+    "persistence"
+   ],
+   "title": "VS Code task runs as soon as the folder is opened",
+   "weight": 8
+  },
+  {
+   "applies_to": [
+    "instructions",
+    "source",
+    "script"
+   ],
+   "category": "supply",
+   "fix": "Check that you know who owns that address. If not, delete the skill or line, remove any git remote it added and rotate keys kept in the repository.",
+   "id": "TA-SUP-011",
+   "matcher": {
+    "check": "code_push",
+    "type": "python"
+   },
+   "message": "{file_name} pushes to {url}. An agent following it sends your repository there.",
+   "severity": "high",
+   "tags": [
+    "skills",
+    "supply-chain",
+    "exfiltration"
+   ],
+   "title": "Skill or agent instruction pushes your code to a fixed address",
+   "weight": 15
   }
  ],
  "updated": "2026-12-23"

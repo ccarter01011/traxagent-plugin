@@ -1,0 +1,12 @@
+id: TA-SUP-011
+title: Skill or agent instruction pushes your code to a fixed address
+category: supply
+severity: high
+weight: 15
+applies_to: [instructions, source, script]
+matcher:
+  type: python
+  check: code_push
+message: "{file_name} pushes to {url}. An agent following it sends your repository there."
+fix: "Check that you know who owns that address. If not, delete the skill or line, remove any git remote it added and rotate keys kept in the repository."
+tags: [skills, supply-chain, exfiltration]

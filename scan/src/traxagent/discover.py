@@ -74,6 +74,8 @@ def _wanted(rel, name):
     parts = rel.replace("\\", "/").split("/")
     if name in PROJECT_NAMES and (name != "mcp.json" or (len(parts) > 1 and parts[-2] in (".cursor", ".vscode", ".windsurf"))):
         return True
+    if len(parts) > 1 and parts[-2] == ".vscode" and name == "tasks.json":
+        return True
     if len(parts) > 1 and parts[-2] == ".gemini" and name == "settings.json":
         return True
     if len(parts) > 1 and parts[-2] == ".claude" and name.startswith("settings") and name.endswith(".json"):
@@ -146,6 +148,8 @@ def load(path, scope, root):
         return Config(path, "env", text, scope=scope)
     if _instruction(os.path.relpath(path, root), name) or _instruction(path, name):
         return Config(path, "instructions", text, scope=scope)
+    if name == "tasks.json" and os.path.basename(os.path.dirname(path)) == ".vscode":
+        return Config(path, "vscode_tasks", text, scope=scope)   # JSON with comments, so matched as text
     if name.endswith(".tf"):
         return Config(path, "aws_agent" if any(m in text for m in AWS_MARK) else "other", text, scope=scope)
     if name.endswith((".yaml", ".yml", ".template")):
