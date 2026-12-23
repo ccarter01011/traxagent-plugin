@@ -13,6 +13,10 @@ dependencies = ["pyyaml>=6"]
 authors = [{ name = "Iter8.42 AI Labs" }]
 keywords = ["mcp", "claude-code", "cursor", "security", "secrets", "ai-agents"]
 
+[project.urls]
+Homepage = "https://www.traxagent.io/agent-security-scan"
+Source = "https://github.com/ccarter01011/traxagent-plugin/tree/main/scan"
+
 [project.scripts]
 traxagent = "traxagent.cli:main"
 tas = "traxagent.cli:main"

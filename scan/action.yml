@@ -1,0 +1,41 @@
+name: "TraxAgent Scan"
+description: "Fails a pull request that adds risky AI agent settings: keys, wide permissions, hooks or skill scripts that send data out, unsafe MCP servers. Runs on the runner; nothing is sent."
+author: "TraxAgent"
+branding:
+  icon: "shield"
+  color: "green"
+inputs:
+  path:
+    description: "Folder to scan, inside the checked-out repository."
+    default: "."
+  fail-on:
+    description: "Lowest severity that fails the job: critical, high, medium, low or none."
+    default: "high"
+outputs:
+  sarif:
+    description: "Path of the SARIF report, for github/codeql-action/upload-sarif."
+    value: ${{ steps.scan.outputs.sarif }}
+runs:
+  using: "composite"
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        ACTION_DIR: ${{ github.action_path }}
+      run: |
+        # install and run from the runner's temp folder, so files in the scanned repo are never imported
+        root="$PWD"
+        cd "$RUNNER_TEMP"
+        python3 -m venv traxagent-venv
+        traxagent-venv/bin/pip install -q "$ACTION_DIR"
+        case "$SCAN_PATH" in /*) target="$SCAN_PATH" ;; *) target="$root/$SCAN_PATH" ;; esac
+        sarif="$RUNNER_TEMP/traxagent.sarif"
+        traxagent-venv/bin/traxagent scan "$target" --no-global --no-update --fail-on none --format sarif --output "$sarif"
+        echo "sarif=$sarif" >> "$GITHUB_OUTPUT"
+        code=0
+        traxagent-venv/bin/traxagent scan "$target" --no-global --no-update --no-color --fail-on "$FAIL_ON" > report.txt || code=$?
+        cat report.txt
+        { echo '### TraxAgent Scan'; echo '````text'; cat report.txt; echo '````'; } >> "$GITHUB_STEP_SUMMARY"
+        exit $code

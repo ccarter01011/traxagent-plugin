@@ -1,0 +1,16 @@
+name: scan-action
+on:
+  push:
+    paths: ["scan/**", ".github/workflows/scan-action.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  self-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./scan
+        with:
+          path: scan
+          fail-on: critical

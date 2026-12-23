@@ -12,6 +12,26 @@ python3 -m venv ~/.traxagent && ~/.traxagent/bin/pip install -q ./traxagent-plug
 
 You get a score out of 100, a grade, the top fixes and one line per finding. Exit code 1 means a finding at or above `--fail-on` (default `high`), so it works in CI.
 
+## GitHub Action
+
+Fails a pull request that adds a risky agent setting. It runs on the runner and sends nothing.
+
+```yaml
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  agent-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.0
+        with:
+          fail-on: high   # critical, high, medium, low or none
+```
+
+The job summary shows the findings. The `sarif` output is a report file you can hand to `github/codeql-action/upload-sarif`.
+
 ## What it checks
 
 | Rule | Severity | Finds |
