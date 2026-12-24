@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.1
+      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.2
         with:
           fail-on: high   # critical, high, medium, low or none
 ```
@@ -98,11 +98,19 @@ A pass means your agent resisted these attacks in these runs, not that it's safe
 
 Teams on Deep Scan can run `traxagent schedule install` so each computer tests on the schedule the admin sets and reports pass counts to TraxAgent.
 
+## Block malicious packages (optional)
+
+```bash
+traxagent guard install --check-packages
+```
+
+Before Claude Code installs or runs a package (`npm`, `pnpm`, `yarn`, `bun`, `npx`, `pip`, `uv`, `uvx`, `pipx`), Guard asks the [OSV database](https://osv.dev) whether it is reported as malicious, and blocks it if so. This is off unless you ask for it, because it sends each package name and version to `api.osv.dev`, private package names included. If the lookup is slow or offline, the install goes ahead. Requirements files, lockfiles, a bare `npm install`, commands wrapped in `bash -c "..."` or a script, and other installers (poetry, conda, brew, cargo) are not checked, and a package nobody has reported yet passes.
+
 ## Privacy
 
 - **No raw secrets.** A secret is never stored or printed. Findings carry the rule id, file, line, and a fingerprint: the first 12 hex characters of the SHA-256 of the whole value.
 - **Read only.** The scan never edits files, rotates keys or calls out with a key it finds.
-- **`connect` is the only way off the machine.** It prints the exact payload, asks before sending, and sends rule ids, server names, paths with your home folder as `~`, and the finding text. That text never contains values. It also sends which config files list each server, so TraxAgent can show which AI tool can reach what.
+- **`connect` is the only way your findings leave the machine.** It prints the exact payload, asks before sending, and sends rule ids, server names, paths with your home folder as `~`, and the finding text. That text never contains values. It also sends which config files list each server, so TraxAgent can show which AI tool can reach what.
 
 ## Rules are YAML
 

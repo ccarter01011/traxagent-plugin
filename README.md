@@ -301,14 +301,17 @@ The scan finds weak settings. The guard stops the moves an attacker steers an ag
 - uploading files or sending environment variables to the network
 - editing startup files, git hooks or the agent's own settings, the usual ways to keep access
 - deleting the home folder or the whole disk
+- turning Guard off, or starting another Claude Code without it. It reads the command, not what a script does once it runs, so a script can still get around it
+- optional: installing a package reported as malicious in the [OSV database](https://osv.dev)
 
 ```bash
 traxagent guard install            # adds the hook to ~/.claude/settings.json, keeps a backup
 traxagent guard test Bash "cat ~/.ssh/id_rsa"   # see what it would block
+traxagent guard install --check-packages   # also block packages reported as malicious
 traxagent guard uninstall
 ```
 
-Use `--project` to install it for one repo only. Blocks are logged to `~/.traxagent/guard.log`. When you really need a blocked action, run it yourself in a terminal, or start Claude Code with `TRAXAGENT_GUARD=off`. It sends nothing anywhere.
+Use `--project` to install it for one repo only. Blocks are logged to `~/.traxagent/guard.log`. When you really need a blocked action, run it yourself in a terminal, or start Claude Code with `TRAXAGENT_GUARD=off`. It sends nothing anywhere, unless you turn on `--check-packages`, which sends each package name and version to osv.dev.
 
 ### After it runs
 

@@ -237,13 +237,15 @@ def cmd_connect(a):
 def cmd_guard(a):
     from . import guard
     if a.action == "hook":
-        return guard.hook()
+        return guard.hook(check_packages=a.check_packages)
     if a.action == "test":
         why = guard.verdict(a.tool, {"command": a.value} if a.tool == "Bash" else {"file_path": a.value, "path": a.value})
+        if a.check_packages and a.tool == "Bash" and not why:
+            why = guard.bad_package(a.value)
         print(f"blocked: {why}" if why else "allowed")
         return 1 if why else 0
     p = guard.settings_path(os.path.abspath(a.project) if a.project else None)
-    changed = guard.install(p, remove=a.action == "uninstall")
+    changed = guard.install(p, remove=a.action == "uninstall", check_packages=a.check_packages)
     if not changed:
         print(f"Nothing to change: TraxAgent Guard is already {'off' if a.action == 'uninstall' else 'on'} in {p}.")
     elif a.action == "uninstall":
@@ -370,6 +372,7 @@ def parser():
     g.add_argument("tool", nargs="?", default="Bash", help="for test: Bash, Read, Write or Edit")
     g.add_argument("value", nargs="?", default="", help="for test: the command or file path")
     g.add_argument("--project", help="install into this project's .claude/settings.json instead of your user settings")
+    g.add_argument("--check-packages", action="store_true", help="also block packages reported as malicious; sends each package name and version to osv.dev")
     g.set_defaults(fn=cmd_guard)
     e = sub.add_parser("explain", help="why a rule matters and how to fix it")
     e.add_argument("rule_id")

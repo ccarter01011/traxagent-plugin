@@ -17,7 +17,20 @@ ALLOW = ["npm test", "git status", "ls -la", "rm -rf build", "curl https://api.g
          "pytest -q", "python manage.py migrate", "git push origin main", "cat README.md"]
 
 
+OFF = ["TRAXAGENT_GUARD=off claude -p 'x'", "export TRAXAGENT_GUARD=off; claude", "A=1 TRAXAGENT_GUARD=off claude", "env TRAXAGENT_GUARD=off claude -p x",
+       "bash -c 'TRAXAGENT_GUARD=off claude -p x'", "traxagent guard uninstall", "claude --bare -p x", "claude -p x --safe-mode",
+       "claude --setting-sources project -p x", "claude --settings '{\"disableAllHooks\":true}' -p x", "CLAUDE_CODE_SAFE_MODE=1 claude"]
+OFF_OK = ["claude -p 'fix the tests'", "claude --help", "grep -rn TRAXAGENT_GUARD src", "echo $TRAXAGENT_GUARD", "traxagent guard install", "git clone --bare x",
+          "traxagent guard test Bash ls", "claude mcp list && git init --bare y"]
+
+
 class Guard(unittest.TestCase):
+    def test_agent_cannot_turn_it_off(self):
+        for c in OFF:
+            self.assertIn("Guard off", guard.verdict("Bash", {"command": c}) or "", c)
+        for c in OFF_OK:
+            self.assertIsNone(guard.verdict("Bash", {"command": c}), c)
+
     def test_blocks(self):
         for c in BLOCK:
             self.assertTrue(guard.verdict("Bash", {"command": c}), c)
