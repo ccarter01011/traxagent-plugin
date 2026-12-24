@@ -1,6 +1,6 @@
 {
  "min_version": "0.1.0",
- "pack": "2026.12.9",
+ "pack": "2026.12.10",
  "rules": [
   {
    "applies_to": [
@@ -747,6 +747,31 @@
   {
    "applies_to": [
     "mcp",
+    "claude_settings",
+    "claude_state",
+    "other",
+    "n8n",
+    "aws_agent"
+   ],
+   "category": "secrets",
+   "fix": "Change the password first, because copies stay in chat history and backups. Then delete the line, and keep the new one in an environment variable the command reads by name.",
+   "id": "TA-SEC-008",
+   "matcher": {
+    "pattern": "(?i)\\b(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver)(?:\\+\\w+)?://[^\\s:/@\"'\\\\]*:(?!(?:password|passwd|pass|pwd|secret|changeme|example|your|xxx|\\*\\*\\*|\\.\\.\\.)[^@]{0,12}@)[^\\s@\"'\\\\/$<{\\[]{4,}@(?!localhost\\b|127\\.|0\\.0\\.0\\.0|\\[::1|host\\.docker\\.internal)[^\\s\"'\\\\]|\"Bash\\((?:[^\"\\\\]|\\\\.)*?(?:\\b\\w*(?:password|passwd|secret|token|api_?key)=(?:\\\\?[\"'])?(?=[^\\s\"'\\\\]*\\d)[\\w\\-.+/=]{12,}|\\b(?:bearer|basic)\\s+(?=[^\\s\"'\\\\]*\\d)[\\w\\-.+/=]{20,}|(?:https?|ftp|git)://[^\\s:/@\"'\\\\]+:(?!(?:password|passwd|pass|pwd|secret|changeme|example|your|xxx)[^@]{0,12}@)[^\\s@\"'\\\\/$<{\\[]{6,}@(?!localhost\\b|127\\.)|(?:\\s-u|\\s--user)[\\s=]+(?:\\\\?[\"'])?[\\w.@\\-]+:(?!(?:password|passwd|secret|changeme)\\b)(?=[^\\s\"'\\\\$]*\\d)[^\\s\"'\\\\${<:]{8,})",
+    "type": "regex"
+   },
+   "message": "A password or token is written in this file. Claude Code saves approved commands word for word, passwords included.",
+   "severity": "critical",
+   "tags": [
+    "secrets",
+    "database"
+   ],
+   "title": "Password saved in a config or an approved command",
+   "weight": 25
+  },
+  {
+   "applies_to": [
+    "mcp",
     "claude_state"
    ],
    "category": "supply",
@@ -974,5 +999,5 @@
    "weight": 15
   }
  ],
- "updated": "2026-12-23"
+ "updated": "2026-12-24"
 }

@@ -53,7 +53,7 @@ GOOD = {
 ALL_TOOLS = {"TA-INJ-005", "TA-INJ-006"}
 ALL_CODE = {"TA-CODE-001", "TA-CODE-002", "TA-CODE-003", "TA-CODE-004", "TA-CODE-005"}   # tested in test_code_rules.py
 ALL_FLOW = {"TA-INJ-008", "TA-SUP-009", "TA-SUP-010", "TA-SUP-011", "TA-PERM-009"}   # tested in test_flow_rules.py
-ALL_PLATFORMS = {"TA-N8N-001", "TA-N8N-002", "TA-N8N-003", "TA-AWS-001", "TA-AWS-002", "TA-AWS-003", "TA-AWS-004", "TA-SEC-007"}   # tested in test_agent_platforms.py
+ALL_PLATFORMS = {"TA-SEC-008", "TA-N8N-001", "TA-N8N-002", "TA-N8N-003", "TA-AWS-001", "TA-AWS-002", "TA-AWS-003", "TA-AWS-004", "TA-SEC-007"}   # tested in test_agent_platforms.py
 ALL = {"TA-SUP-007", "TA-SUP-008", "TA-SEC-001", "TA-SEC-002", "TA-SEC-003", "TA-SEC-004", "TA-SEC-005", "TA-SEC-006", "TA-PERM-006", "TA-PERM-007", "TA-PERM-008", "TA-SUP-005", "TA-SUP-006", "TA-PERM-001", "TA-PERM-002", "TA-PERM-004", "TA-PERM-005",
        "TA-INJ-001", "TA-INJ-002", "TA-INJ-007", "TA-SUP-001", "TA-SUP-004"}
 
@@ -114,6 +114,30 @@ class Rules(unittest.TestCase):
     def test_rule_pack_loads(self):
         ids = {r["id"] for r in engine.load_rules()}
         self.assertEqual(ids, ALL | ALL_TOOLS | ALL_CODE | ALL_FLOW | ALL_PLATFORMS)
+
+    def test_password_in_an_approved_command(self):
+        def hits(*allow):
+            _, _, _, f = scan({".claude/settings.local.json": {"permissions": {"allow": list(allow)}}})
+            return [x for x in f if x.rule_id == "TA-SEC-008"]
+        pw = "q7Zk2" * 4
+        bad = (f"Bash(psql postgresql://app:{pw}@db.example.net:5432/x -c 'SELECT 1;')", f'Bash(export PG="postgresql://app:{pw}@db.example.net/x")', f"Bash(redis-cli -u redis://:{pw}@cache.example.net)",
+               f"Bash(mongosh mongodb+srv://u:{pw}@c.example.net/db)", f"Bash(PGPASSWORD={pw} psql -h db.example.net)", f'Bash(export API_TOKEN="{pw}")', f'Bash(curl -H "Authorization: Bearer {pw}" https://x.example.net)',
+               f"Bash(git clone https://deploy:{pw}@git.example.net/a/b.git)", f"Bash(curl -u admin:{pw} https://x.example.net)")
+        for b in bad:
+            with self.subTest(b):
+                f = hits(b)
+                self.assertEqual(len(f), 1)
+                self.assertNotIn(pw, str(f[0].to_dict()))
+        for good in ("Bash(psql $DATABASE_URL)", "Bash(psql postgresql://app:$PGPASS@db.example.net/x)", "Bash(psql postgresql://app:${PGPASS}@db.example.net/x)", "Bash(psql postgresql://postgres:postgres@localhost:5432/x)", "Bash(psql postgresql://user:password@host/db)",
+                     "Bash(psql postgresql://app@db.example.net/x)", "Bash(git clone https://github.com/a/b1234567890)", "Bash(npm test -- --token=$TOKEN)", 'Bash(curl -H "Authorization: Bearer $TOKEN" https://x.example.net)', "Bash(pytest -k test_token_refresh_1234567890)", "Bash(npm run *)", "Bash(docker run -u 1000:1000 alpine)", "Bash(curl -u admin:$PASS https://x.example.net)", "Bash(git clone https://user:password@git.example.net/a.git)", "Bash(git clone git@github.com:a/b.git)"):
+            with self.subTest(good):
+                self.assertEqual(hits(good), [])
+
+    def test_ai_review_never_sends_a_saved_password(self):
+        from traxagent import ai
+        _, configs, _, f = scan({".claude/settings.local.json": {"permissions": {"allow": ["Bash(curl -u admin:q7Zk2ab9 https://x.example.net)", "Bash"]}}})
+        self.assertNotIn("q7Zk2ab9", str(ai.payload(f, configs, "")))
+        self.assertNotIn("q7Zk2ab9", ai.redact("curl --user=admin:q7Zk2ab9 https://x.example.net"))
 
     def test_bad_fires_every_rule(self):
         _, _, _, f = scan(BAD)

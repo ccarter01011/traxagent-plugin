@@ -197,7 +197,7 @@ TraxAgent is the product behind this plugin. Results can include its own message
 
 ## Agent Security Scan
 
-*A free security audit of your AI agents: 42 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
+*A free security audit of your AI agents: 43 checks, ranked fixes, live blocking with `traxagent guard`. Runs on your computer.*
 
 > ### ▶ Try it now: one line, no account, nothing installed
 > ```bash
@@ -382,6 +382,7 @@ It looks for the vulnerabilities attackers use against AI agents: credential exp
 | TA-AWS-003 | medium | Bedrock agent with the built-in code interpreter on |
 | TA-AWS-004 | high | AgentCore JWT authorizer with no allowed audience or client |
 | TA-SEC-007 | high | Secret written into an AWS agent template's environment |
+| TA-SEC-008 | critical | Password in a database address, or in a command saved to Claude Code's allow list |
 
 It reads `~/.claude.json`, `~/.claude/settings*.json`, Claude Desktop's config, `~/.cursor/mcp.json`, Windsurf's `~/.codeium/windsurf/mcp_config.json`, Gemini CLI's `~/.gemini/settings.json`, Continue's `~/.continue/config.json`, and in the scanned folder `.mcp.json`, `.claude/settings*.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp_config.json`, `.gemini/settings.json`, `.env*`, any JSON file with an `mcpServers` key, exported n8n workflow JSON, and AWS Bedrock Agents and AgentCore templates (CloudFormation, SAM, CDK output as JSON or YAML, Terraform `.tf` files, and `.bedrock_agentcore.yaml`). The AWS checks read templates only: there is no AWS connection. To scan a live n8n instead of exported files, run `export N8N_API_KEY=...` then `traxagent scan --n8n-url https://your-n8n --n8n-only`: it makes read-only GET requests to that instance's `/api/v1/workflows` and sends nothing anywhere else.
 

@@ -21,7 +21,9 @@ def redact(line):
     if PRIVATE.search(line):
         return "[REDACTED private key line]"
     line = PROVIDER.sub("[REDACTED]", line)
+    line = re.sub(r"(://[^\s:/@\"']*:)[^\s@\"']+@", r"\1[REDACTED]@", line)
     line = CLOUD.sub("[REDACTED]", line)
+    line = re.sub(r"((?:\s-u|\s--user)[\s=]+\\?[\"']?[\w.@\-]+:)[^\s\"'\\]+", r"\1[REDACTED]", line)
     line = NAMED.sub(lambda m: m.group(1) + "[REDACTED]", line)
     line = re.sub(r"(?i)(bearer|basic)\s+\S+", r"\1 [REDACTED]", line)
     return LONG.sub("[REDACTED]", line)[:240]
