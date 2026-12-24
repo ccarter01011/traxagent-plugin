@@ -294,7 +294,7 @@ Install it once (above), then pick the one that matches where your agents live. 
 
 ### Block attacks as they happen: `traxagent guard`
 
-The scan finds weak settings. The guard stops the moves an attacker steers an agent into, the moment the agent tries them. It's a Claude Code hook that checks every tool call before it runs, locally, and blocks:
+The scan finds weak settings. The guard stops the moves an attacker steers an agent into, the moment the agent tries them. It's a hook for Claude Code, Cursor, Codex, Gemini CLI and GitHub Copilot that checks shell commands and file actions before they run, locally, and blocks:
 
 - reading SSH keys, cloud credentials or `.env` files (`.env.example` is fine)
 - piping a download into a shell (`curl ... | bash`)
@@ -305,13 +305,17 @@ The scan finds weak settings. The guard stops the moves an attacker steers an ag
 - optional: installing a package reported as malicious in the [OSV database](https://osv.dev)
 
 ```bash
-traxagent guard install            # adds the hook to ~/.claude/settings.json, keeps a backup
+traxagent guard install            # Claude Code: adds the hook to ~/.claude/settings.json, keeps a backup
+traxagent guard install --for all  # every one of the five found on this computer; or --for cursor, codex, gemini, copilot
 traxagent guard test Bash "cat ~/.ssh/id_rsa"   # see what it would block
 traxagent guard install --check-packages   # also block packages reported as malicious
+traxagent guard install --team             # paid plan: show your admins that Guard is on and why it blocked something
 traxagent guard uninstall
 ```
 
-Use `--project` to install it for one repo only. Blocks are logged to `~/.traxagent/guard.log`. When you really need a blocked action, run it yourself in a terminal, or start Claude Code with `TRAXAGENT_GUARD=off`. It sends nothing anywhere, unless you turn on `--check-packages`, which sends each package name and version to osv.dev.
+Use `--project` to install it for one repo only. Blocks are logged to `~/.traxagent/guard.log`. When you really need a blocked action, run it yourself in a terminal, or start your AI tool with `TRAXAGENT_GUARD=off`. It sends nothing anywhere, unless you turn on `--check-packages`, which sends each package name and version to osv.dev, or `--team`, which sends the AI tool, reason, type of action and time of each block to your TraxAgent account, never commands or files.
+
+Restart the AI tool after installing. **Codex needs one more step:** run `/hooks` in Codex and trust the new hook; it skips new hooks until you do. Limits: calls to MCP tools are not checked, Copilot is Mac and Linux only for now, and cloud agents don't use your computer's settings. Tested with the Codex, Gemini, Copilot and Cursor command-line tools; the Cursor, Codex and VS Code apps read the same hook files, but we haven't tested them.
 
 ### After it runs
 

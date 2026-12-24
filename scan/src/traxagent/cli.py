@@ -244,15 +244,52 @@ def cmd_guard(a):
             why = guard.bad_package(a.value)
         print(f"blocked: {why}" if why else "allowed")
         return 1 if why else 0
-    p = guard.settings_path(os.path.abspath(a.project) if a.project else None)
-    changed = guard.install(p, remove=a.action == "uninstall", check_packages=a.check_packages)
-    if not changed:
-        print(f"Nothing to change: TraxAgent Guard is already {'off' if a.action == 'uninstall' else 'on'} in {p}.")
-    elif a.action == "uninstall":
-        print(f"Removed TraxAgent Guard from {p}. Your settings before this change are in {p}.traxagent-backup.")
+    proj, home, off = os.path.abspath(a.project) if a.project else None, os.path.expanduser("~"), a.action == "uninstall"
+    path = {k: guard.settings_path(proj, k) for k in guard.AGENTS}
+    has = {k: guard.flags(p, k) for k, p in path.items()}
+    if a.agent == "all":
+        todo = [k for k in path if has[k] is not None] if off else guard.found()
     else:
-        print(f"TraxAgent Guard is on in {p}. Your settings before this change are in {p}.traxagent-backup. Restart Claude Code to load it.")
-    return 0
+        todo = [a.agent] if a.agent else [k for k in path if has[k] is not None] or ["claude"] if off else ["claude"]
+    if os.name == "nt" and "copilot" in todo and not off:
+        print("Copilot: not supported on Windows yet, skipped.", file=sys.stderr)
+        todo.remove("copilot")
+    before, packages = guard.team_agents(home), a.check_packages or any("--packages" in (f or ()) for f in has.values())
+    names = [guard.AGENTS[k][0] for k in todo]
+    if not off and a.team and todo and not set(names) <= set(before):     # check it works before changing the settings
+        try:
+            guard.team_report(home, packages, start=not before, agents=sorted({*before, *names}))
+        except (RuntimeError, OSError) as err:
+            print(f"Nothing changed. The team view couldn't be turned on: {err}", file=sys.stderr)
+            return 2
+    bad = 0
+    for k, name in zip(todo, names):
+        p = path[k]
+        try:
+            changed = guard.install(p, remove=off, check_packages=a.check_packages, team=a.team, agent=k)
+        except (ValueError, AttributeError, OSError) as err:
+            print(f"{name}: nothing changed, couldn't read or write {p} ({err}).", file=sys.stderr)
+            bad = 2
+            continue
+        saved = f" Your settings before this change are in {p}.traxagent-backup." if os.path.exists(p + ".traxagent-backup") else ""
+        if not changed:
+            print(f"Nothing to change: TraxAgent Guard is already {'off' if off else 'on'} in {p}.")
+        elif off:
+            print(f"Removed TraxAgent Guard from {p}.{saved}")
+        else:
+            print(f"TraxAgent Guard is on for {name} in {p}.{saved} Restart {name} to load it.")
+        if k == "codex" and changed and not off:
+            print("One more step for Codex: open it, run /hooks and trust this hook. Codex skips new hooks until you do.")
+    if off and any("--team" in (has[k] or ()) for k in todo):
+        left = guard.team_agents(home)
+        try:
+            guard.team_report(home, packages, on=bool(left), agents=left or names)
+        except (RuntimeError, OSError):
+            pass    # the team view shows this computer as quiet after a week
+    if not off and any("--team" in (guard.flags(path[k], k) or ()) for k in todo):
+        print("Your team's admins can see that Guard is on here, and the AI tool, reason, tool call type and time of each block. "
+              "Commands and file contents are never sent. Stop with `traxagent guard uninstall`.")
+    return bad
 
 
 def cmd_livetest(a):
@@ -367,12 +404,14 @@ def parser():
     i = sub.add_parser("inventory", help="list configs, MCP servers and env var names, no scoring")
     common(i, scan=False)
     i.set_defaults(fn=cmd_inventory)
-    g = sub.add_parser("guard", help="block risky agent actions as they happen (a Claude Code hook)")
-    g.add_argument("action", nargs="?", default="hook", choices=("hook", "install", "uninstall", "test"), help="hook (default, what Claude Code runs), install, uninstall, or test")
+    g = sub.add_parser("guard", help="block risky agent actions as they happen, in Claude Code, Cursor, Codex, Gemini CLI and Copilot")
+    g.add_argument("action", nargs="?", default="hook", choices=("hook", "install", "uninstall", "test"), help="hook (default, what the AI tool runs), install, uninstall, or test")
+    g.add_argument("--for", dest="agent", choices=("claude", "cursor", "codex", "gemini", "copilot", "all"), help="which AI tool; all means every one found on this computer. Without it, install means Claude Code and uninstall means everywhere Guard is on")
     g.add_argument("tool", nargs="?", default="Bash", help="for test: Bash, Read, Write or Edit")
     g.add_argument("value", nargs="?", default="", help="for test: the command or file path")
-    g.add_argument("--project", help="install into this project's .claude/settings.json instead of your user settings")
+    g.add_argument("--project", help="install into this project's settings instead of your user settings")
     g.add_argument("--check-packages", action="store_true", help="also block packages reported as malicious; sends each package name and version to osv.dev")
+    g.add_argument("--team", action="store_true", help="also show your team's admins in TraxAgent that Guard is on and why it blocked something; never commands or files")
     g.set_defaults(fn=cmd_guard)
     e = sub.add_parser("explain", help="why a rule matters and how to fix it")
     e.add_argument("rule_id")

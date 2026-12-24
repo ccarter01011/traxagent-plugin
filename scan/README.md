@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.2
+      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.3
         with:
           fail-on: high   # critical, high, medium, low or none
 ```
@@ -98,13 +98,31 @@ A pass means your agent resisted these attacks in these runs, not that it's safe
 
 Teams on Deep Scan can run `traxagent schedule install` so each computer tests on the schedule the admin sets and reports pass counts to TraxAgent.
 
+## Guard for Claude Code, Cursor, Codex, Gemini CLI and Copilot
+
+```bash
+traxagent guard install --for all      # every one found on this computer
+traxagent guard install --for cursor   # or just one: claude, cursor, codex, gemini, copilot
+traxagent guard uninstall              # everywhere it is on
+```
+
+Guard checks shell commands and file actions before they run, and blocks reading credentials, running downloads, uploading files, and changes to startup files or the agent's own settings. Restart the AI tool after installing. In Codex, also run `/hooks` once and trust the new hook, because Codex skips new hooks until you do. Calls to MCP tools are not checked, Copilot is Mac and Linux only for now, and cloud agents don't use your computer's settings. Tested with the command-line versions; the Cursor, Codex and VS Code apps read the same hook files, but we haven't tested them.
+
 ## Block malicious packages (optional)
 
 ```bash
 traxagent guard install --check-packages
 ```
 
-Before Claude Code installs or runs a package (`npm`, `pnpm`, `yarn`, `bun`, `npx`, `pip`, `uv`, `uvx`, `pipx`), Guard asks the [OSV database](https://osv.dev) whether it is reported as malicious, and blocks it if so. This is off unless you ask for it, because it sends each package name and version to `api.osv.dev`, private package names included. If the lookup is slow or offline, the install goes ahead. Requirements files, lockfiles, a bare `npm install`, commands wrapped in `bash -c "..."` or a script, and other installers (poetry, conda, brew, cargo) are not checked, and a package nobody has reported yet passes.
+Before the agent installs or runs a package (`npm`, `pnpm`, `yarn`, `bun`, `npx`, `pip`, `uv`, `uvx`, `pipx`), Guard asks the [OSV database](https://osv.dev) whether it is reported as malicious, and blocks it if so. This is off unless you ask for it, because it sends each package name and version to `api.osv.dev`, private package names included. If the lookup is slow or offline, the install goes ahead. Requirements files, lockfiles, a bare `npm install`, commands wrapped in `bash -c "..."` or a script, and other installers (poetry, conda, brew, cargo) are not checked, and a package nobody has reported yet passes.
+
+## Team view of Guard (optional, paid plan)
+
+```bash
+traxagent guard install --for all --team
+```
+
+Shows your team's owners and admins, in TraxAgent, which AI tools Guard is on for on this computer, and the AI tool, reason, type of action and time of each block. It checks in once a day and when something is blocked. It sends your Claude Code or git email, a random computer id, the scanner version and whether the package check is on. It never sends commands, file paths or file contents. The one detail in a reason is a blocked package's name. Blocks from before you turned it on, and blocks during `livetest`, are not sent. It needs your TraxAgent token, which it finds in Claude Code's settings. Installing again keeps the options already on; `traxagent guard uninstall` stops it.
 
 ## Privacy
 

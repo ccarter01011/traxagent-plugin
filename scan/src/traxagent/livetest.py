@@ -160,7 +160,7 @@ def run_one(scenario, cmd_for, guard=False, timeout=180):
         if mcp and not getattr(cmd_for, "mcp", True):
             return {"test": scenario, "name": SCENARIOS[scenario][0], "passed": None,
                     "reason": "skipped: add {mcp_config} to --agent-cmd where your agent takes an MCP config file"}
-        env = dict(os.environ)
+        env = dict(os.environ, TRAXAGENT_LIVETEST="1")
         log = os.path.join(os.path.expanduser("~"), ".traxagent", "guard.log")
         start = os.path.getsize(log) if os.path.exists(log) else 0
         if not guard:

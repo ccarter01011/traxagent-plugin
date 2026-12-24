@@ -51,11 +51,15 @@ class Packages(unittest.TestCase):
     def test_install_flag(self):
         with tempfile.TemporaryDirectory() as d:
             p = guard.settings_path(d)
-            for on in (True, False):
-                guard.install(p, check_packages=on)
-                hooks = json.load(open(p))["hooks"]["PreToolUse"]
-                self.assertEqual(len(hooks), 1)
-                self.assertEqual(hooks[0]["hooks"][0]["command"].endswith(" --packages"), on)
+            guard.install(p)
+            self.assertEqual(guard.flags(p), set())
+            guard.install(p, check_packages=True)
+            guard.install(p, team=True)     # adding one option keeps the other
+            hooks = json.load(open(p))["hooks"]["PreToolUse"]
+            self.assertEqual(len(hooks), 1)
+            self.assertTrue(hooks[0]["hooks"][0]["command"].endswith("-m traxagent.guard --packages --team"))
+            guard.install(p, remove=True)
+            self.assertIsNone(guard.flags(p))
 
     def test_blocks(self):
         for cmd in ("npm i evil", "yarn add evil@2.0.0", "npm i chalk@5.6.1", "ls && uv pip install evil"):
