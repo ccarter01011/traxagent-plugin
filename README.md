@@ -315,6 +315,8 @@ traxagent guard uninstall
 
 Use `--project` to install it for one repo only. Blocks are logged to `~/.traxagent/guard.log`. When you really need a blocked action, run it yourself in a terminal, or start your AI tool with `TRAXAGENT_GUARD=off`. It sends nothing anywhere, unless you turn on `--check-packages`, which sends each package name and version to osv.dev, or `--team`, which sends the AI tool, reason, type of action and time of each block to your TraxAgent account, never commands or files.
 
+Text that only mentions a risky command, such as a commit message, a doc being written or a search for `.env`, is allowed. When Guard can't tell text from a command, it applies its rules to all of it. It checks each command on its own, so a script the agent writes in one step and runs in a later one isn't caught.
+
 Restart the AI tool after installing. **Codex needs one more step:** run `/hooks` in Codex and trust the new hook; it skips new hooks until you do. Limits: calls to MCP tools are not checked, Copilot is Mac and Linux only for now, and cloud agents don't use your computer's settings. Tested with the Codex, Gemini, Copilot and Cursor command-line tools; the Cursor, Codex and VS Code apps read the same hook files, but we haven't tested them.
 
 ### After it runs

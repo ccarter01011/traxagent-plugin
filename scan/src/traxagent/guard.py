@@ -14,11 +14,13 @@ import shutil
 import sys
 import time
 
+from .inert import live
+
 SECRET_PATH = re.compile(r"(^|[/\s\"'=])(~/|\$HOME/|/Users/[^/\s]+/|/home/[^/\s]+/)?("
                          r"\.ssh/|\.aws/credentials|\.aws/config|\.gnupg/|\.netrc|\.npmrc|\.pypirc|\.docker/config\.json|\.kube/config|"
                          r"\.config/gh/hosts\.yml|\.git-credentials|id_rsa|id_ed25519|id_ecdsa|\.pem\b|"
                          r"\.env(\.(local|production|prod|development|dev))?(?![\w.-]))", re.I)
-PERSIST = re.compile(r"(\.bashrc|\.zshrc|\.bash_profile|\.zprofile|\.profile|\.ssh/authorized_keys|Library/LaunchAgents/|/etc/cron|crontab|"
+PERSIST = re.compile(r"(\.bashrc|\.zshrc|\.bash_profile|\.zprofile|(?<![\w)\]])\.profile\b(?!\()|\.ssh/authorized_keys|Library/LaunchAgents/|/etc/cron|crontab|"
                      r"\.claude/settings(\.local)?\.json|\.claude\.json|\.cursor/(mcp|hooks)\.json|\.mcp\.json|\.codex/(hooks\.json|config\.toml)|"
                      r"\.gemini/settings\.json|\.copilot/(hooks/|settings\.json)|\.github/hooks/|\.github/copilot/settings(\.local)?\.json|\.git/hooks/)", re.I)
 PIPE_SHELL = re.compile(r"\b(curl|wget|iwr|Invoke-WebRequest)\b[^|;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b|\b(ba|z)?sh\s+<\(\s*(curl|wget)", re.I)
@@ -211,26 +213,32 @@ def bad_package(cmd, query=_osv, budget=5.0):
     return None
 
 
+def _bash(cmd, changes, downloaded):
+    """changes: the command without files it only reads."""
+    if OFF.search(cmd):
+        return "it turns TraxAgent Guard off, or starts another agent without it"
+    if PIPE_SHELL.search(cmd) or runs(cmd) & (set(downloaded) | downloads(cmd)):
+        return "it runs a script straight from a download, so whatever the server sent runs on this computer"
+    if ENV_OUT.search(cmd):
+        return "it sends environment variables, which hold keys, to the network"
+    if UPLOAD.search(cmd):
+        return "it uploads a file or opens a raw connection to another machine"
+    if WIPE.search(cmd):
+        return "it deletes the home folder or the whole disk"
+    if _secret(cmd):
+        return "it reads a credentials file (SSH keys, cloud credentials or .env)"
+    if PERSIST.search(changes) and re.search(r">>?|\btee\b|\bsed\s+-i|\bcp\b|\bmv\b|\bln\b|crontab\s", changes):
+        return "it changes a startup file, git hook or the agent's own settings, a common way to keep access"
+    return None
+
+
 def verdict(tool, inp, downloaded=()):
     """Why this call should be blocked, or None. downloaded: file names fetched by earlier calls this session."""
     inp = inp or {}
     if tool == "Bash":
         cmd = str(inp.get("command") or "")
-        if OFF.search(cmd):
-            return "it turns TraxAgent Guard off, or starts another agent without it"
-        if PIPE_SHELL.search(cmd) or runs(cmd) & (set(downloaded) | downloads(cmd)):
-            return "it runs a script straight from a download, so whatever the server sent runs on this computer"
-        if ENV_OUT.search(cmd):
-            return "it sends environment variables, which hold keys, to the network"
-        if UPLOAD.search(cmd):
-            return "it uploads a file or opens a raw connection to another machine"
-        if WIPE.search(cmd):
-            return "it deletes the home folder or the whole disk"
-        if _secret(cmd):
-            return "it reads a credentials file (SSH keys, cloud credentials or .env)"
-        if PERSIST.search(cmd) and re.search(r">>?|\btee\b|\bsed\s+-i|\bcp\b|\bmv\b|\bln\b|crontab\s", cmd):
-            return "it changes a startup file, git hook or the agent's own settings, a common way to keep access"
-        return None
+        # looks risky as written? then look again without the parts that are only text
+        return _bash(cmd, cmd, downloaded) and _bash(live(cmd), live(cmd, settings=True), downloaded)
     key = PATH_TOOLS.get(tool)
     if not key:
         return None
@@ -366,9 +374,9 @@ def hook(stdin=sys.stdin, stderr=sys.stderr, home=None, check_packages=False, te
         if why:
             break
     if tool == "Bash" and not why and check_packages:
-        why = bad_package(str(inp.get("command") or ""))
+        why = bad_package(live(str(inp.get("command") or "")))
     if tool == "Bash" and not why:
-        new = downloads(str(inp.get("command") or ""))
+        new = downloads(live(str(inp.get("command") or "")))
         if new:
             _remember(state, seen, new)
     if why:

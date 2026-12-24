@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.3
+      - uses: ccarter01011/traxagent-plugin/scan@scan-v0.1.4
         with:
           fail-on: high   # critical, high, medium, low or none
 ```
@@ -106,7 +106,9 @@ traxagent guard install --for cursor   # or just one: claude, cursor, codex, gem
 traxagent guard uninstall              # everywhere it is on
 ```
 
-Guard checks shell commands and file actions before they run, and blocks reading credentials, running downloads, uploading files, and changes to startup files or the agent's own settings. Restart the AI tool after installing. In Codex, also run `/hooks` once and trust the new hook, because Codex skips new hooks until you do. Calls to MCP tools are not checked, Copilot is Mac and Linux only for now, and cloud agents don't use your computer's settings. Tested with the command-line versions; the Cursor, Codex and VS Code apps read the same hook files, but we haven't tested them.
+Guard checks shell commands and file actions before they run, and blocks reading credentials, running downloads, uploading files, and changes to startup files or the agent's own settings. Text that only mentions a risky command, such as a commit message, a doc being written or a search for `.env`, is allowed. When Guard can't tell text from a command, it applies its rules to all of it. It checks each command on its own, so a script the agent writes in one step and runs in a later one isn't caught.
+
+Restart the AI tool after installing. In Codex, also run `/hooks` once and trust the new hook, because Codex skips new hooks until you do. Calls to MCP tools are not checked, Copilot is Mac and Linux only for now, and cloud agents don't use your computer's settings. Tested with the command-line versions; the Cursor, Codex and VS Code apps read the same hook files, but we haven't tested them.
 
 ## Block malicious packages (optional)
 
