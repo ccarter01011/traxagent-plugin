@@ -49,6 +49,10 @@ class Client:
                     continue
                 body = e.read().decode(errors="replace")[:500]
                 raise RuntimeError(f"{e.code} from {path}: {body}") from None
+            except OSError:                     # network drop or timeout; after the last try the caller records it
+                if attempt >= 3:
+                    raise
+                time.sleep(2 * 2 ** attempt)
 
     def buckets(self, path, params, log=None):
         """Usage/costs pages: cursor in next_page, passed back as page=."""
