@@ -319,6 +319,17 @@ Text that only mentions a risky command, such as a commit message, a doc being w
 
 Restart the AI tool after installing. **Codex needs one more step:** run `/hooks` in Codex and trust the new hook; it skips new hooks until you do. Limits: calls to MCP tools are not checked, Copilot is Mac and Linux only for now, and cloud agents don't use your computer's settings. Tested with the Codex, Gemini, Copilot and Cursor command-line tools; the Cursor, Codex and VS Code apps read the same hook files, but we haven't tested them.
 
+### Know when an agent goes looking: Decoy alerts
+
+A scan shows what an agent *could* reach. A decoy tells you when one goes looking.
+
+Create a decoy in [TraxAgent](https://www.traxagent.io/app/decoys?ref=github-plugin) and paste the entry it gives you into a repo's `.mcp.json`. It's a fake MCP server with one tempting tool. It holds no data and returns none. If an agent or a person calls that tool, your owners and admins get an email, and a Slack message if Slack is connected, at most one alert an hour per decoy.
+
+- Needs a free TraxAgent account; it works on every plan.
+- It detects and doesn't block. For blocking, use `traxagent guard` above.
+- Each use is logged for 90 days with the caller's IP address and the app name it gave, which can be faked.
+- A careful reader can see that the address is on traxagent.io.
+
 ### After it runs
 
 1. Read the score and **Top fixes**. Critical first.
